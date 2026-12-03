@@ -21,6 +21,24 @@ spec:
       labels:
         app: {{ $pod }}
     spec:
+      # Prefer the bare-metal node (chuwi-cp1): prod's mini4-w1 worker is ~99%
+      # memory-requested and Talos' OOM controller keeps SIGKILLing this pod
+      # (crash-loop, exit 137). The node is tainted, hence the toleration; the
+      # affinity is *preferred* so local (no such label) still schedules.
+      tolerations:
+      - key: platypod.io/reserved
+        operator: Equal
+        value: primary
+        effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: node.platypod/platform
+                operator: In
+                values: ["baremetal"]
       # mediarvester is a bespoke FastAPI image, not a linuxserver.io/s6-overlay
       # one — no in-image PUID/PGID drop-privilege step — so run the whole pod
       # as the media user directly (same pattern as komga/kavita). Its own code
