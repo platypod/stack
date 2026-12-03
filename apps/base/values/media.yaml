@@ -644,7 +644,9 @@ suwayomi:
   resources:
     requests:
       cpu: 100m
-      memory: 384Mi
+      # ~1Gi (was 384Mi): real usage peaks ~1.5Gi; a tiny request made it the
+      # first OOM victim on a memory-saturated node.
+      memory: 1Gi
     # Suwayomi spins up an embedded headless Chromium (JCEF/KCEF) per manga
     # update for JS-heavy sources; 768Mi left it pinned at its cgroup ceiling
     # (20 restarts/32d in prod, exit 134). Bumped to 1.25Gi.

@@ -39,6 +39,25 @@ spec:
       # group-writable — the same convention as every other folder on the share.
       # NEVER fsGroup on the NFS PVCs (recursive chown of the whole 18TB share)
       # — see CLAUDE.md.
+      # Prefer the bare-metal node (chuwi-cp1, ~62Gi): prod's mini4-w1 worker is
+      # ~99% memory-requested and Talos' OOM controller SIGKILLed this pod ~135x
+      # (crash-loop, exit 137) because its usage (peak ~1.5Gi) far exceeds its
+      # request. The node is tainted, hence the toleration. The affinity is
+      # *preferred*, not required, so local (no such label) still schedules.
+      tolerations:
+      - key: platypod.io/reserved
+        operator: Equal
+        value: primary
+        effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: node.platypod/platform
+                operator: In
+                values: ["baremetal"]
       initContainers:
       # The app-volume data dir is root-owned on first mount — chown it to
       # suwayomi's uid, never the whole volume.
