@@ -46,6 +46,24 @@ spec:
       labels:
         app: {{ $pod }}
     spec:
+      # Prefer the bare-metal node (chuwi-cp1): prod's mini4-w1 worker is
+      # memory-saturated and Talos' OOM controller SIGKILLs this pod
+      # (crash-loop, exit 137). The node is tainted, hence the toleration; the
+      # affinity is *preferred* so local (no such label) still schedules.
+      tolerations:
+      - key: platypod.io/reserved
+        operator: Equal
+        value: primary
+        effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: node.platypod/platform
+                operator: In
+                values: ["baremetal"]
       initContainers:
       # Audiobooks get their own destination (see media.yaml comment); create
       # it up front the same way readarr/transmission seed their own dirs —
