@@ -3,3 +3,22 @@ kind: Kustomization
 resources:
 - gotk-components.yaml
 - gotk-sync.yaml
+# Prod only: run the Flux controllers on the bare-metal control plane. The vfkit
+# workers are memory-saturated (Talos OOM-kills pods there) and each controller
+# has a 1Gi limit, so keeping GitOps off them removes ~6Gi of limit overcommit
+# and means a worker OOM can't stall reconciliation. `flux bootstrap` preserves
+# patches added to this file.
+patches:
+- target:
+    kind: Deployment
+  patch: |
+    - op: add
+      path: /spec/template/spec/nodeSelector/node.platypod~1platform
+      value: baremetal
+    - op: add
+      path: /spec/template/spec/tolerations
+      value:
+      - key: platypod.io/reserved
+        operator: Equal
+        value: primary
+        effect: NoSchedule
