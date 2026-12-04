@@ -90,10 +90,10 @@
     {
       "type": "stat",
       "title": "Cookies healthy",
-      "description": "1 when every owner's cookies file is a YouTube login and its latest canary probe worked; 0 = someone needs to re-export cookies (the Cookies page says who).",
+      "description": "Per owner: 1 when the cookies file is a YouTube login and its latest canary probe worked; RE-EXPORT = that owner needs fresh cookies (they also see a banner on the Queue page). Owners without YouTube cookies are not listed.",
       "datasource": { "type": "prometheus", "uid": "metrics" },
       "gridPos": { "h": 4, "w": 6, "x": 6, "y": 4 },
-      "targets": [{ "refId": "A", "expr": "min(mediarvester_canary_cookies_healthy)" }],
+      "targets": [{ "refId": "A", "expr": "max by (owner) (mediarvester_canary_cookies_healthy)", "legendFormat": "{{owner}}" }],
       "fieldConfig": {
         "defaults": {
           "unit": "short",
