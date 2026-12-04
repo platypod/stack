@@ -99,6 +99,10 @@ spec:
           value: {{ .Values.jellyfin.apiKey | quote }}
         - name: JELLYFIN_PUBLIC_URL
           value: "https://{{ tpl .Values.jellyfin.host . }}"
+        # Origin baked into the cookies browser extension zip (its server URL
+        # and host permission); explicit so it never depends on forwarded headers.
+        - name: PUBLIC_URL
+          value: "https://{{ tpl .Values.mediarvester.host . }}"
         - name: JELLYFIN_MEDIA_ROOT
           value: {{ .Values.mediarvester.jellyfinMediaRoot | quote }}
         {{- end }}
