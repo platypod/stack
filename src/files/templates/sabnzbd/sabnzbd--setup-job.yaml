@@ -41,6 +41,16 @@
        enforcement available. Found live 2026-09-02/03 the hard way: enough
        rapid manual testing while diagnosing an unrelated issue got the IP
        into an escalating ban cycle that outlasted a day.
+    6b. If .Values.prowlarr.indexers.yggreborn.apiKey is set: upsert yggreborn
+       as a generic Torznab (torrent) indexer in Prowlarr. Its published
+       limits are searches 30/min, 600/h, 5000/day and downloads 10/min,
+       90/h, 300/day. Prowlarr's cap is a single count per indexer in ONE
+       unit (hour or day, not both, and no per-minute), so Hour is used with
+       values chosen so that sustained use also respects the daily caps
+       (queries 200/h x 24 = 4800 < 5000, grabs 12/h x 24 = 288 < 300) and
+       the hourly ones (200 < 600, 12 < 90). Per-minute caps can't be
+       enforced by Prowlarr; they are far above what these hourly counts
+       allow in practice.
     7. If .Values.sabnzbd.provider.host is set: upsert the Usenet block-account
        NNTP server into SABnzbd itself via its own config API. Skipped until a
        provider is chosen — see stack/docs/TODO.md.
@@ -94,6 +104,14 @@ spec:
           value: "{{ .Values.prowlarr.indexers.althub.apiKey }}"
         - name: ALTHUB_QUERY_LIMIT
           value: "{{ .Values.prowlarr.indexers.althub.queryLimit }}"
+        - name: YGGREBORN_BASE_URL
+          value: "{{ .Values.prowlarr.indexers.yggreborn.baseUrl }}"
+        - name: YGGREBORN_API_KEY
+          value: "{{ .Values.prowlarr.indexers.yggreborn.apiKey }}"
+        - name: YGGREBORN_QUERY_LIMIT
+          value: "{{ .Values.prowlarr.indexers.yggreborn.queryLimit }}"
+        - name: YGGREBORN_GRAB_LIMIT
+          value: "{{ .Values.prowlarr.indexers.yggreborn.grabLimit }}"
         - name: PROVIDER_HOST
           value: "{{ .Values.sabnzbd.provider.host }}"
         - name: PROVIDER_PORT
@@ -140,6 +158,10 @@ spec:
           ALTHUB_URL    = os.environ.get("ALTHUB_BASE_URL", "").strip()
           ALTHUB_KEY    = os.environ.get("ALTHUB_API_KEY", "").strip()
           ALTHUB_QUERY_LIMIT = os.environ.get("ALTHUB_QUERY_LIMIT", "").strip()
+          YGG_URL       = os.environ.get("YGGREBORN_BASE_URL", "").strip()
+          YGG_KEY       = os.environ.get("YGGREBORN_API_KEY", "").strip()
+          YGG_QUERY_LIMIT = os.environ.get("YGGREBORN_QUERY_LIMIT", "").strip()
+          YGG_GRAB_LIMIT  = os.environ.get("YGGREBORN_GRAB_LIMIT", "").strip()
           PROVIDER_HOST = os.environ.get("PROVIDER_HOST", "").strip()
           ARR_APPS      = json.loads(os.environ["ARR_APPS_JSON"])
           PROWLARR_ENABLED = os.environ.get("PROWLARR_ENABLED", "").strip().lower() == "true"
@@ -346,6 +368,49 @@ spec:
               print(f"althub indexer upsert -> {s}" if ok(s)
                     else f"WARN: althub indexer upsert failed [{s}]: {str(b)[:160]}")
 
+          def upsert_yggreborn_indexer():
+              if not YGG_KEY:
+                  print("No yggreborn passkey configured (prowlarr.indexers.yggreborn.apiKey) — skipping indexer wiring.")
+                  return
+              s, schema = call("GET", f"{PROWLARR_URL}/api/v1/indexer/schema", headers=arr_headers(PROWLARR_KEY))
+              if s != 200:
+                  print(f"  WARN: could not fetch indexer schema ({s})")
+                  return
+              tmpl = next((i for i in schema if i.get("name") == "Generic Torznab"), None)
+              if not tmpl:
+                  print("  WARN: no generic Torznab indexer in schema")
+                  return
+              s, profiles = call("GET", f"{PROWLARR_URL}/api/v1/appprofile", headers=arr_headers(PROWLARR_KEY))
+              if s != 200 or not profiles:
+                  print(f"  WARN: could not fetch an App Sync Profile ({s}) — skipping yggreborn wiring.")
+                  return
+              payload = dict(tmpl)
+              payload["name"] = "yggreborn"
+              payload["enable"] = True
+              payload["appProfileId"] = profiles[0]["id"]
+              field_values = {"baseUrl": YGG_URL, "apiKey": YGG_KEY}
+              # limitsUnit: 0 = Day, 1 = Hour. Hour + counts derived from the
+              # tracker's published limits — see step 6b in the header.
+              if YGG_QUERY_LIMIT:
+                  field_values["baseSettings.queryLimit"] = int(YGG_QUERY_LIMIT)
+              if YGG_GRAB_LIMIT:
+                  field_values["baseSettings.grabLimit"] = int(YGG_GRAB_LIMIT)
+              if YGG_QUERY_LIMIT or YGG_GRAB_LIMIT:
+                  field_values["baseSettings.limitsUnit"] = 1
+              for f in payload.get("fields", []):
+                  if f["name"] in field_values:
+                      f["value"] = field_values[f["name"]]
+
+              s, existing = call("GET", f"{PROWLARR_URL}/api/v1/indexer", headers=arr_headers(PROWLARR_KEY))
+              match = next((i for i in existing if i.get("name") == "yggreborn"), None) if s == 200 else None
+              if match:
+                  payload["id"] = match["id"]
+                  s, b = call("PUT", f"{PROWLARR_URL}/api/v1/indexer/{match['id']}?forceSave=true", payload, arr_headers(PROWLARR_KEY))
+              else:
+                  s, b = call("POST", f"{PROWLARR_URL}/api/v1/indexer?forceSave=true", payload, arr_headers(PROWLARR_KEY))
+              print(f"yggreborn indexer upsert -> {s}" if ok(s)
+                    else f"WARN: yggreborn indexer upsert failed [{s}]: {str(b)[:160]}")
+
           def upsert_provider_server():
               if not PROVIDER_HOST:
                   print("No Usenet provider configured (sabnzbd.provider.host) — skipping server wiring.")
@@ -415,6 +480,12 @@ spec:
                   upsert_althub_indexer()
               except Exception as e:
                   print(f"WARN: althub indexer wiring raised: {e}")
+
+              # 6b. yggreborn indexer
+              try:
+                  upsert_yggreborn_indexer()
+              except Exception as e:
+                  print(f"WARN: yggreborn indexer wiring raised: {e}")
 
           # 7. Usenet block-account server (no-op until a provider is chosen)
           try:

@@ -290,6 +290,18 @@ prowlarr:
       # diagnosing an unrelated issue put the IP into an escalating ban cycle
       # that outlasted a day.
       queryLimit: 6
+    # Torznab (torrent) tracker. apiKey empty = skip (passkey set only in
+    # platypod-sops' clusters/<env>/secrets.enc.yaml, never committed here).
+    # Published limits: searches 30/min 600/h 5000/day; downloads 10/min
+    # 90/h 300/day. Prowlarr caps one unit only, so Hour with values that
+    # also keep a full day under the daily caps (200*24=4800<5000,
+    # 12*24=288<300). Per-minute caps are not enforceable in Prowlarr.
+    yggreborn:
+      # www.* 302-redirects /api to api.*, so point at the API host directly.
+      baseUrl: "https://api.yggreborn.org"
+      apiKey: ""
+      queryLimit: 200
+      grabLimit: 12
   replicasNb: 1
   resources:
     requests:
