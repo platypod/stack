@@ -1,0 +1,10 @@
+# Source for the metrics-server chart (kubernetes-sigs). Fetched by
+# source-controller over the network, like the csi-driver-nfs repo.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: metrics-server
+  namespace: flux-system
+spec:
+  interval: 1h0m0s
+  url: https://kubernetes-sigs.github.io/metrics-server/
