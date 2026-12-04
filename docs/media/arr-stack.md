@@ -58,6 +58,15 @@ by default in `registry.yaml`, opted in per-env via `platypod-sops`
     SABnzbd has no usenet provider configured either — both pre-existing
     gaps, same "needs the user's own account" shape as the Hardcover token,
     unrelated to Shelfmark's own wiring. `prd` already has both.
+  - **Torrents (yggreborn)**: a Generic Torznab indexer wired into Prowlarr by
+    the same `sabnzbd-setup` Job (`prowlarr.indexers.yggreborn.*`; passkey in
+    `platypod-sops`, prd only). Base URL is `api.yggreborn.org` (`www` 302s to
+    it). Prowlarr caps one unit per indexer, so limits are hourly:
+    200 queries/h and 12 grabs/h, chosen to stay under the tracker's
+    600/h, 5000/day searches and 90/h, 300/day downloads even sustained. Its
+    per-minute caps (30 / 10) can't be enforced. No `flaresolverr` tag: the API
+    host answered plain 200s with no Cloudflare challenge; add the tag (as
+    althub has) only if real searches start returning 403/1010.
 - **Auth:** all are on the Authelia **`bypass`** list — they expose their own API/auth
   and forward-auth would break inter-app API calls (Prowlarr→*arr, Bazarr→*arr,
   Jellyseerr→*arr). See [authelia](../security/authelia.md).
