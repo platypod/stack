@@ -62,6 +62,12 @@ spec:
       # The app-volume data dir is root-owned on first mount — chown it to
       # suwayomi's uid, never the whole volume.
       #
+      # The recursive chown only runs when the data dir is NOT already owned by
+      # uid 1000 (i.e. first mount). On every later start it is skipped: walking
+      # the whole tree (extensions, logs, backups, the H2 database) over NFS is
+      # slow, and on 2026-12-05 it hung in D state on an NFS RPC for 12+ minutes
+      # during an NFS incident, holding the pod in Init and Suwayomi down.
+      #
       # The media library folder is deliberately NOT chowned. It is managed by
       # hand from the laptop, so a recursive chown here would take it over on
       # every pod start — which is exactly what used to happen, and why 116GB of BD
@@ -78,7 +84,10 @@ spec:
         - -c
         - |
           mkdir -p /data/suwayomi/downloads
-          chown -R 1000:1000 /data/suwayomi
+          if [ "$(stat -c %u /data/suwayomi)" != "1000" ]; then
+            chown -R 1000:1000 /data/suwayomi
+          fi
+          chown 1000:1000 /data/suwayomi/downloads
           mkdir -p /library
           chgrp {{ .Values.media.system.groupId }} /library || true
           chmod 2777 /library
