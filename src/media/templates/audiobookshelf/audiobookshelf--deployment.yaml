@@ -31,6 +31,7 @@ spec:
         operator: Equal
         value: primary
         effect: NoSchedule
+      {{- include "media.baremetalAffinity" . | nindent 6 }}
       # Media user so /config, /metadata and the library on NFS share ownership
       # with the *arrs. NEVER fsGroup on the NFS PVCs (recursive chown) — see CLAUDE.md.
       securityContext:

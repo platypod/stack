@@ -33,6 +33,7 @@ spec:
         operator: Equal
         value: primary
         effect: NoSchedule
+      {{- include "files.baremetalAffinity" . | nindent 6 }}
       initContainers:
       # Seed sabnzbd.ini from the ConfigMap on first start so SABnzbd uses the
       # predefined credentials/api_key from values instead of generating its

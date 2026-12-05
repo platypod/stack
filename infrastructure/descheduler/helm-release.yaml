@@ -1,0 +1,77 @@
+# Prod-only. Moves pods back to the bare-metal control plane after a reboot.
+#
+# Why: when chuwi-cp1 reboots, graceful node shutdown (kubelet
+# shutdownGracePeriod) marks its pods Failed; the ReplicaSets recreate them at
+# once, while chuwi-cp1 is still NotReady, so they land on the memory-starved
+# vfkit workers (incident 2026-12-05: exit-137 crash-loops until deleted by
+# hand). The scheduler only decides at placement time and never revisits it.
+#
+# Two plugins only (the chart's default LowNodeUtilization/RemoveDuplicates are
+# deliberately NOT enabled — no rebalancing, just "go home"):
+#   - RemovePodsViolatingNodeAffinity (preferred): evicts a pod whose preferred
+#     node affinity is unmet while a node that satisfies it exists and fits
+#     (the chart's baremetalAffinity helper); the scheduler then re-places it.
+#   - RemovePodsHavingTooManyRestarts: last-resort unstick for crash-loopers.
+#
+# Pinned to chuwi-cp1 like metrics-server: it must survive a worker dying, and
+# it simply resumes after the control plane comes back (CronJob, every 5 min).
+# NB: PodsWithPVC is NOT protected (the chart default protects it): nearly every
+# workload here mounts an NFS/local PVC, and those are the ones to move.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: descheduler
+  namespace: kube-system
+spec:
+  interval: 1h0m0s
+  chart:
+    spec:
+      chart: descheduler
+      version: "0.34.0"
+      sourceRef:
+        kind: HelmRepository
+        name: descheduler
+        namespace: flux-system
+  targetNamespace: kube-system
+  values:
+    kind: CronJob
+    schedule: "*/5 * * * *"
+    nodeSelector:
+      node.platypod/platform: baremetal
+    tolerations:
+    - key: platypod.io/reserved
+      operator: Equal
+      value: primary
+      effect: NoSchedule
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 256Mi
+    deschedulerPolicy:
+      # Throttle: when chuwi-cp1 comes back, move pods home a few at a time.
+      maxNoOfPodsToEvictPerNode: 4
+      maxNoOfPodsToEvictPerNamespace: 6
+      profiles:
+        - name: default
+          pluginConfig:
+            - name: DefaultEvictor
+              args:
+                nodeFit: true
+                podProtections:
+                  defaultDisabled:
+                  - "PodsWithLocalStorage"
+            - name: RemovePodsViolatingNodeAffinity
+              args:
+                nodeAffinityType:
+                - preferredDuringSchedulingIgnoredDuringExecution
+            - name: RemovePodsHavingTooManyRestarts
+              args:
+                podRestartThreshold: 15
+                includingInitContainers: true
+          plugins:
+            deschedule:
+              enabled:
+                - RemovePodsViolatingNodeAffinity
+                - RemovePodsHavingTooManyRestarts

@@ -55,15 +55,8 @@ spec:
         operator: Equal
         value: primary
         effect: NoSchedule
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            preference:
-              matchExpressions:
-              - key: node.platypod/platform
-                operator: In
-                values: ["baremetal"]
+      {{- include "media.baremetalAffinity" . | nindent 6 }}
+      {{- include "media.baremetalPin" . | nindent 6 }}
       initContainers:
       # Audiobooks get their own destination (see media.yaml comment); create
       # it up front the same way readarr/transmission seed their own dirs —

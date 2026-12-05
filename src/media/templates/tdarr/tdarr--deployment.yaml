@@ -34,6 +34,7 @@ spec:
         operator: Equal
         value: primary
         effect: NoSchedule
+      {{- include "media.baremetalAffinity" . | nindent 6 }}
       initContainers:
       - name: init-permissions
         image: busybox:1.37.0

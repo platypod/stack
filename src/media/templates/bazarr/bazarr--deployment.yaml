@@ -30,6 +30,7 @@ spec:
         operator: Equal
         value: primary
         effect: NoSchedule
+      {{- include "media.baremetalAffinity" . | nindent 6 }}
       initContainers:
       # Seed config.yaml from ConfigMap on first start so Bazarr uses the
       # predefined API key from values instead of generating a random one.

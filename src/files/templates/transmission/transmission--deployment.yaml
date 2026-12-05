@@ -31,15 +31,8 @@ spec:
         operator: Equal
         value: primary
         effect: NoSchedule
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            preference:
-              matchExpressions:
-              - key: node.platypod/platform
-                operator: In
-                values: ["baremetal"]
+      {{- include "files.baremetalAffinity" . | nindent 6 }}
+      {{- include "files.baremetalPin" . | nindent 6 }}
       initContainers:
       - name: seed-config
         image: busybox:1.37.0

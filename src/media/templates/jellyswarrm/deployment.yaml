@@ -33,6 +33,7 @@ spec:
         operator: Equal
         value: primary
         effect: NoSchedule
+      {{- include "media.baremetalAffinity" . | nindent 6 }}
       initContainers:
       # Seed jellyswarrm.toml (backend list, merge_libraries=false) from the
       # ConfigMap on first start only — the app rewrites/owns this file
