@@ -29,6 +29,7 @@ spec:
         operator: Equal
         value: primary
         effect: NoSchedule
+      {{- include "observability.baremetalAffinity" . | nindent 6 }}
       containers:
       - name: {{ .Values.k8s.names.containers.prefix }}{{ .Values.uptimeKuma.label }}{{ .Values.k8s.names.containers.suffix }}
         image: {{ .Values.uptimeKuma.image }}

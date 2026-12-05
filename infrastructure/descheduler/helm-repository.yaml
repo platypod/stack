@@ -1,0 +1,9 @@
+# Source for the descheduler chart (kubernetes-sigs).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: descheduler
+  namespace: flux-system
+spec:
+  interval: 1h0m0s
+  url: https://kubernetes-sigs.github.io/descheduler/

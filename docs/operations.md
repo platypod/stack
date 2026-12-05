@@ -159,6 +159,44 @@ same as `local`'s.
 > the only way kubectl still resolves the API to fix it. See
 > `../infra/docs/decisions.md`.
 
+## Control-plane reboot: pods stranded on a worker (prod)
+
+**Symptom** (2026-12-05): after `chuwi-cp1` reboots, pods sit on `mini1-w2` /
+`mini4-w1`, crash-looping with exit 137 (OOM) until deleted by hand.
+
+**Cause**: kubelet's graceful node shutdown (`shutdownGracePeriod`, 30s) marks
+chuwi-cp1's pods Failed; ReplicaSets recreate them immediately, while the node
+is still NotReady, so the scheduler picks a worker. Preferred affinity only
+applies at placement time; nothing moves a pod afterwards.
+
+**Mitigations (in repo)**
+1. `infrastructure/descheduler` (prod only, pinned to chuwi-cp1): every 5 min
+   evicts pods whose preferred baremetal affinity is unmet while chuwi-cp1 is
+   Ready (max 4/node/run), plus pods with >15 restarts. Pods return on their
+   own within ~5-10 min of the node coming back.
+2. `<chart>.baremetalAffinity` helper (`src/{media,files,security,observability}/templates/_helpers.tpl`):
+   preferred `node.platypod/platform=baremetal` on every chuwi-resident
+   workload (komga, audiobookshelf, bazarr, jellyswarrm, tdarr, sabnzbd,
+   vaultwarden, uptime-kuma + the original five). Authelia/LLDAP already prefer
+   `node-class=primary`, which only chuwi carries. Adguard/traefik are hard-pinned.
+3. `<chart>.baremetalPin` helper: hard `nodeSelector` (only when
+   `traefik.externalIP` is set, i.e. prod) for the OOM-prone five: suwayomi,
+   jellyseerr, shelfmark, mediarvester, transmission. They stay **Pending**
+   while chuwi-cp1 is down instead of crash-looping; local is unaffected.
+
+**Not done (needs a node-config apply, so left to a human)**: setting
+`machine.kubelet.extraConfig.shutdownGracePeriod: 0s` (and
+`shutdownGracePeriodCriticalPods: 0s`) on chuwi-cp1 via `talosctl patch mc`
+would stop pods turning Failed on reboot, so they restart in place (a reboot is
+shorter than the 300s not-ready toleration). Trade-off: no kubelet-driven
+graceful stop for databases on reboot. Not in the repo today (infra sets no
+kubelet config), so not committed; evaluate on a quiet day.
+
+**If it recurs**: `kubectl -n kube-system get cronjob descheduler`, check the
+last Job's logs; to move a pod by hand, `kubectl delete pod` it (the affinity
+then sends it home). Memory: suwayomi request is already 1Gi (limit 1280Mi),
+matching real use.
+
 ## Local vs prod
 
 | Concern | local | prod |

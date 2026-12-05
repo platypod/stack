@@ -30,6 +30,7 @@ spec:
         operator: Equal
         value: primary
         effect: NoSchedule
+      {{- include "security.baremetalAffinity" . | nindent 6 }}
       {{- if and .Values.vaultwarden.oidc.clientId .Values.traefik.loadBalancerIP }}
       # OIDC discovery back-channel: resolve the public Authelia host to the
       # Traefik LB in-cluster (same trick as Grafana/Komga/RomM).

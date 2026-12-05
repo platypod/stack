@@ -49,15 +49,8 @@ spec:
         operator: Equal
         value: primary
         effect: NoSchedule
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            preference:
-              matchExpressions:
-              - key: node.platypod/platform
-                operator: In
-                values: ["baremetal"]
+      {{- include "media.baremetalAffinity" . | nindent 6 }}
+      {{- include "media.baremetalPin" . | nindent 6 }}
       initContainers:
       # The app-volume data dir is root-owned on first mount — chown it to
       # suwayomi's uid, never the whole volume.

@@ -30,15 +30,8 @@ spec:
         operator: Equal
         value: primary
         effect: NoSchedule
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            preference:
-              matchExpressions:
-              - key: node.platypod/platform
-                operator: In
-                values: ["baremetal"]
+      {{- include "media.baremetalAffinity" . | nindent 6 }}
+      {{- include "media.baremetalPin" . | nindent 6 }}
       # mediarvester is a bespoke FastAPI image, not a linuxserver.io/s6-overlay
       # one — no in-image PUID/PGID drop-privilege step — so run the whole pod
       # as the media user directly (same pattern as komga/kavita). Its own code

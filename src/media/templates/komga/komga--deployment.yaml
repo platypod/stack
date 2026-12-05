@@ -29,6 +29,7 @@ spec:
         operator: Equal
         value: primary
         effect: NoSchedule
+      {{- include "media.baremetalAffinity" . | nindent 6 }}
       # gotson/komga is not a linuxserver image (no PUID/PGID env); run the
       # whole pod as the media user so /config and the library on NFS get the
       # same ownership as the *arr apps.
