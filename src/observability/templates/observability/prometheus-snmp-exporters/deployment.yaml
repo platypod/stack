@@ -16,6 +16,7 @@ spec:
       labels:
         app: {{ $pod }}
     spec:
+      {{- include "observability.reservedToleration" $ | nindent 6 }}
       {{- with $.Values.observability.preferredNode }}
       affinity:
         nodeAffinity:

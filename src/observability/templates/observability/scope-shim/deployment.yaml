@@ -23,6 +23,7 @@ spec:
         # The script is read once at startup; restart the pod when it changes.
         checksum/config: {{ include (print $.Template.BasePath "/observability/scope-shim/config-map.yaml") $ | sha256sum }}
     spec:
+      {{- include "observability.reservedToleration" $ | nindent 6 }}
       {{- with $.Values.observability.preferredNode }}
       affinity:
         nodeAffinity:

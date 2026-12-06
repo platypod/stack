@@ -23,6 +23,7 @@ spec:
         {{- end }}
         checksum/dashboards-claude: {{ include (print $.Template.BasePath "/observability/grafana/dashboards-claude-config-map.yaml") . | sha256sum }}
     spec:
+      {{- include "observability.reservedToleration" $ | nindent 6 }}
       priorityClassName: platypod-bulk
       # Prefer the bulk node (memory-rich, CPU-poor) but never require it: that
       # class of node may not exist yet, and a hard requirement would leave

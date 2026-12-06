@@ -99,3 +99,17 @@ another worker when that node is full. Include inside an existing
       values: [{{ . | quote }}]
 {{- end }}
 {{- end -}}
+
+{{/*
+Toleration for the observability-only taint on the mini1 worker
+(platypod.io/reserved=observability:NoSchedule, set in prod's node_taints).
+mini1-w2 is reserved for the observability stack; only pods carrying this
+toleration may schedule there. Harmless where the taint doesn't exist (local).
+*/}}
+{{- define "observability.reservedToleration" -}}
+tolerations:
+- key: platypod.io/reserved
+  operator: Equal
+  value: observability
+  effect: NoSchedule
+{{- end }}
