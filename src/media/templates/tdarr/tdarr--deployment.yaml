@@ -45,7 +45,9 @@ spec:
         - -c
         - >
           mkdir -p /state/tdarr/server /state/tdarr/configs /state/tdarr/logs /state/tdarr/cache &&
-          chown -R {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} /state/tdarr
+          if [ "$(stat -c %u /state/tdarr)" = {{ .Values.media.system.userId }} ]; then
+          chown {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} /state/tdarr/server /state/tdarr/configs /state/tdarr/logs /state/tdarr/cache;
+          else chown -R {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} /state/tdarr; fi
         volumeMounts:
         - name: {{ $appVolume }}
           mountPath: /state

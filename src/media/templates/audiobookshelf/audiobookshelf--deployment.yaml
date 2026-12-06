@@ -51,7 +51,7 @@ spec:
         image: busybox:1.37.0
         securityContext:
           runAsUser: 0
-        command: ['sh', '-c', 'mkdir -p /data/audiobookshelf/config /data/audiobookshelf/metadata && chown -R {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} /data/audiobookshelf']
+        command: ['sh', '-c', 'mkdir -p /data/audiobookshelf/config /data/audiobookshelf/metadata && if [ "$(stat -c %u /data/audiobookshelf)" = {{ .Values.media.system.userId }} ]; then chown {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} /data/audiobookshelf/config /data/audiobookshelf/metadata; else chown -R {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} /data/audiobookshelf; fi']
         volumeMounts:
         - name: {{ $appVolume }}
           mountPath: /data

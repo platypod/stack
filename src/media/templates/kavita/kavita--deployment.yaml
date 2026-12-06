@@ -42,7 +42,7 @@ spec:
         image: busybox:1.37.0
         securityContext:
           runAsUser: 0
-        command: ['sh', '-c', 'mkdir -p /data/kavita/config && chown -R {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} /data/kavita']
+        command: ['sh', '-c', 'mkdir -p /data/kavita/config && if [ "$(stat -c %u /data/kavita)" = {{ .Values.media.system.userId }} ]; then chown {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} /data/kavita/config; else chown -R {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} /data/kavita; fi']
         volumeMounts:
         - name: {{ $appVolume }}
           mountPath: /data
