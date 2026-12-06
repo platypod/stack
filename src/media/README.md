@@ -44,8 +44,8 @@ create-if-missing only — see [docs/media/komga-setup-job.md](../../docs/media/
 
 ## Suwayomi (manga downloader)
 
-Feeds Komga: downloads land as **CBZ** in the top-level `mangas` folder
-(`suwayomi.mangaSubPath`), which Komga serves as a library.
+Downloads land as **CBZ** in the top-level `mangas` folder
+(`suwayomi.mangaSubPath`). Komga does not serve it: Suwayomi is the manga reader.
 
 Unlike the *arrs there is **no import step** — Suwayomi is both the downloader
 and the library manager, and it hard-codes its layout as

@@ -16,11 +16,15 @@ Comics/manga server (JVM-based).
   | Library | Root | Written by |
   |---|---|---|
   | `bds` | `/data/bds` | by hand, from the laptop |
-  | `mangas` | `/data/mangas` | Suwayomi |
   | `ebooks` | `/data/books` | Readarr/Bookshelf |
 
-  `bds` and `mangas` are siblings at the top level of the share, and neither
-  sits inside a service's working directory — see
+  `mangas` is **not** a Komga library (removed 2026-12-06): Suwayomi owns that
+  folder and is the only manga reader. A hand-made `test` library
+  (`/data/mangas-metadata`) exists in the live Komga, outside `komga.libraries`;
+  it is in no access group, so only Komga admins see it.
+
+  `bds` sits at the top level of the share, not inside a service's working
+  directory — see
   [comics-layout-migration](comics-layout-migration.md) for why that matters and
   how they got there.
 
@@ -30,8 +34,7 @@ Comics/manga server (JVM-based).
   Editing a root in Git is therefore a no-op on a live instance, and doing it in
   the UI loses the library unless the new path is a parent of the old one —
   migrate with [comics-layout-migration](comics-layout-migration.md) instead.
-- **Access:** per-library, by LLDAP group (`komga_bds`, `komga_ebooks`,
-  `komga_mangas`), reconciled from live LLDAP at deploy and daily — see
+- **Access:** per-library, by LLDAP group (`komga_bds`, `komga_ebooks`), reconciled from live LLDAP at deploy and daily — see
   [komga-setup](komga-setup-job.md#users-and-library-access).
 - **Dashboard:** default sections are set globally by `komga.dashboard.sections`
   (no "Recently Added"); users can still override their own — see

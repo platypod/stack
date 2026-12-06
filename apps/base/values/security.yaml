@@ -133,7 +133,6 @@ lldap:
           # Komga library access (komga.access.groups in media.yaml).
           - komga_bds
           - komga_ebooks
-          - komga_mangas
       - id: dave
         email: dave.thedev@gmail.com
         displayName: dave
