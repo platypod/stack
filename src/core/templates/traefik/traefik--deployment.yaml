@@ -35,6 +35,14 @@ spec:
         operator: Equal
         value: primary
         effect: NoSchedule
+      # Drain, don't cut: on a rollout the old pod stops accepting new connections
+      # (the Service drops it ~immediately) but keeps serving the streams it
+      # already has, up to graceTimeOut below. Without this a Jellyfin stream
+      # through this pod dies at every Traefik restart (10s default) and the
+      # player buffers/errors mid-playback. replicas stays 1 on purpose: the
+      # wildcard cert lives in a single acme.json, which Traefik does not support
+      # sharing across instances.
+      terminationGracePeriodSeconds: {{ .Values.traefik.drain.terminationGracePeriodSeconds }}
       priorityClassName: platypod-critical
       {{- with .Values.traefik.nodeSelector }}
       nodeSelector:
@@ -113,6 +121,8 @@ spec:
           - --entryPoints.{{ .Values.traefik.ports.http.name }}.http.redirections.entryPoint.to={{ .Values.traefik.ports.https.name }}
           - --entryPoints.{{ .Values.traefik.ports.http.name }}.http.redirections.entryPoint.scheme=https
           - --entryPoints.{{ .Values.traefik.ports.https.name }}.address=:{{ .Values.traefik.ports.https.targetPort }}
+          - --entryPoints.{{ .Values.traefik.ports.https.name }}.transport.lifeCycle.requestAcceptGraceTimeout={{ .Values.traefik.drain.requestAcceptGraceTimeout }}
+          - --entryPoints.{{ .Values.traefik.ports.https.name }}.transport.lifeCycle.graceTimeOut={{ .Values.traefik.drain.graceTimeOut }}
           - --entryPoints.{{ .Values.traefik.ports.ldaps.name }}.address=:{{ .Values.traefik.ports.ldaps.targetPort }}
           # Global retry on every HTTPS router (see traefik--middleware-retry.yaml):
           # absorbs transient upstream connect failures (VM/bridge network blips)
