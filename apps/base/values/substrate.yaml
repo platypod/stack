@@ -146,6 +146,12 @@ traefik:
       targetPort: 636
       nodePort: 30678
   replicasNb: 1
+  # Graceful shutdown: let in-flight streams finish on the old pod during a
+  # rollout. terminationGracePeriodSeconds must exceed graceTimeOut.
+  drain:
+    requestAcceptGraceTimeout: 5s
+    graceTimeOut: 30m
+    terminationGracePeriodSeconds: 1860
   # Address this Service answers on from the LAN. When set, the Service becomes
   # ClusterIP with spec.externalIPs: kube-proxy accepts traffic for that address
   # on the node and DNATs it to the pod, so the router can forward straight to
