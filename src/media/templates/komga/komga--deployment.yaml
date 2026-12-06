@@ -58,7 +58,7 @@ spec:
         image: busybox:1.37.0
         securityContext:
           runAsUser: 0
-        command: ['sh', '-c', 'mkdir -p /data/komga/config && chown -R {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} /data/komga']
+        command: ['sh', '-c', 'mkdir -p /data/komga/config && if [ "$(stat -c %u /data/komga)" = {{ .Values.media.system.userId }} ]; then chown {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} /data/komga/config; else chown -R {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} /data/komga; fi']
         volumeMounts:
         - name: {{ $appVolume }}
           mountPath: /data

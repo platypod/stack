@@ -53,7 +53,7 @@ spec:
         image: busybox:1.37.0
         securityContext:
           runAsUser: 0
-        command: ['sh', '-c', 'mkdir -p /data/{{ .Values.mediarvester.storage.cookiesSubPath }} /media/{{ .Values.mediarvester.storage.mediaSubPath }} && chown -R {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} /data/{{ .Values.mediarvester.storage.cookiesSubPath }} /media/{{ .Values.mediarvester.storage.mediaSubPath }}']
+        command: ['sh', '-c', 'mkdir -p /data/{{ .Values.mediarvester.storage.cookiesSubPath }} /media/{{ .Values.mediarvester.storage.mediaSubPath }} && for d in /data/{{ .Values.mediarvester.storage.cookiesSubPath }} /media/{{ .Values.mediarvester.storage.mediaSubPath }}; do if [ "$(stat -c %u $d)" = {{ .Values.media.system.userId }} ]; then chown {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} $d; else chown -R {{ .Values.media.system.userId }}:{{ .Values.media.system.groupId }} $d; fi; done']
         volumeMounts:
         - name: {{ $appVolume }}
           mountPath: /data

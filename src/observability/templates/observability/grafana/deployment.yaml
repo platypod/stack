@@ -56,7 +56,7 @@ spec:
       initContainers:
       - name: init-permissions
         image: busybox:1.37.0
-        command: ['sh', '-c', 'mkdir -p /data/grafana/data /data/grafana/plugins /data/grafana/provisioning && chown -R 472:472 /data/grafana']
+        command: ['sh', '-c', 'mkdir -p /data/grafana/data /data/grafana/plugins /data/grafana/provisioning && if [ "$(stat -c %u /data/grafana)" = 472 ]; then chown 472:472 /data/grafana/data /data/grafana/plugins /data/grafana/provisioning; else chown -R 472:472 /data/grafana; fi']
         volumeMounts:
         - name: {{ $appVolume }}
           mountPath: /data

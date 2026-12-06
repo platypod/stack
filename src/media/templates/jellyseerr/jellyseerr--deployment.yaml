@@ -41,7 +41,7 @@ spec:
       # seerr runs as uid 1000 (node) but the subPath dir is created root-owned.
       - name: init-permissions
         image: busybox:1.37.0
-        command: ['sh', '-c', 'mkdir -p /data/jellyseerr/config && chown -R 1000:1000 /data/jellyseerr/config']
+        command: ['sh', '-c', 'mkdir -p /data/jellyseerr/config && if [ "$(stat -c %u /data/jellyseerr/config)" = 1000 ]; then chown 1000:1000 /data/jellyseerr/config; else chown -R 1000:1000 /data/jellyseerr/config; fi']
         volumeMounts:
         - name: {{ $appVolume }}
           mountPath: /data
