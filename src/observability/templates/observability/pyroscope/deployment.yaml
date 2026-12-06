@@ -20,6 +20,7 @@ spec:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/observability/pyroscope/config-map.yaml") . | sha256sum }}
     spec:
+      {{- include "observability.reservedToleration" $ | nindent 6 }}
       priorityClassName: platypod-bulk
       # Same reasoning as tempo (this module's other high-churn, supplementary
       # telemetry backend): prefer the bulk node, steer away from primary,

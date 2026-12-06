@@ -21,6 +21,7 @@ spec:
         # the ConfigMap changes.
         checksum/config: {{ include (print $.Template.BasePath "/observability/prometheus-json-exporters/config-map.yaml") . | sha256sum }}
     spec:
+      {{- include "observability.reservedToleration" $ | nindent 6 }}
       {{- with $.Values.observability.preferredNode }}
       affinity:
         nodeAffinity:

@@ -16,6 +16,7 @@ spec:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/observability/tenant-guard/config-map.yaml") . | sha256sum }}
     spec:
+      {{- include "observability.reservedToleration" $ | nindent 6 }}
       {{- with $.Values.observability.preferredNode }}
       affinity:
         nodeAffinity:
