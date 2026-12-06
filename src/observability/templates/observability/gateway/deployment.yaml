@@ -37,6 +37,7 @@ spec:
               - key: platypod.io/node-class
                 operator: NotIn
                 values: ["primary"]
+          {{- include "observability.preferredNodeTerm" $ | nindent 10 }}
       serviceAccountName: {{ .Values.k8s.names.serviceAccounts.prefix }}{{ .Values.observability.otelCollector.label }}{{ .Values.k8s.names.serviceAccounts.suffix }}
       containers:
       - name: {{ .Values.k8s.names.containers.prefix }}{{ tpl .Values.observability.otelCollector.gateway.label . }}{{ .Values.k8s.names.containers.suffix }}

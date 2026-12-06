@@ -21,6 +21,8 @@ spec:
       labels:
         app: {{ $pod }}
     spec:
+      {{- include "games.primaryToleration" $ | nindent 6 }}
+      {{- include "games.baremetalPin" $ | nindent 6 }}
       {{- if and .Values.rommapp.oidc.clientId .Values.traefik.loadBalancerIP }}
       # OIDC discovery: RomM fetches the Authelia issuer metadata at its PUBLIC
       # https URL, NXDOMAIN in-cluster — resolve it to the Traefik LB (same

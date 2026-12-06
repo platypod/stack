@@ -21,6 +21,12 @@ spec:
         # the ConfigMap changes.
         checksum/config: {{ include (print $.Template.BasePath "/observability/prometheus-json-exporters/config-map.yaml") . | sha256sum }}
     spec:
+      {{- with $.Values.observability.preferredNode }}
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          {{- include "observability.preferredNodeTerm" $ | nindent 10 }}
+      {{- end }}
       containers:
       - name: {{ .Values.k8s.names.containers.prefix }}{{ .Values.observability.prometheusJsonExporter.label }}{{ .Values.k8s.names.containers.suffix }}
         image: {{ .Values.observability.prometheusJsonExporter.image }}

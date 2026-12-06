@@ -43,6 +43,7 @@ spec:
               - key: platypod.io/node-class
                 operator: NotIn
                 values: ["primary"]
+          {{- include "observability.preferredNodeTerm" $ | nindent 10 }}
       {{- if .Values.traefik.loadBalancerIP }}
       # Resolve the Authelia hostname to the Traefik LoadBalancer internally so
       # Grafana's OIDC back-channel (token/userinfo) routes through Traefik,
