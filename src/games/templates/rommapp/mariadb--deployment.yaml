@@ -19,9 +19,10 @@ spec:
       labels:
         app: {{ $pod }}
     spec:
-      # Not pinned to the bare-metal node: its PVC is a local PV bound to
-      # mini4-w1 (platypod.io/local-storage), so the pod can only run there until
-      # the data is migrated off local storage.
+      # Pinned to the bare-metal node like every game. Its volume is a local PV
+      # (storage.localDb in the prod secrets) that must name the same node.
+      {{- include "games.primaryToleration" $ | nindent 6 }}
+      {{- include "games.baremetalPin" $ | nindent 6 }}
       containers:
       - name: {{ .Values.k8s.names.containers.prefix }}{{ .Values.rommapp.database.label }}{{ .Values.k8s.names.containers.suffix }}
         image: {{ .Values.rommapp.database.image }}
