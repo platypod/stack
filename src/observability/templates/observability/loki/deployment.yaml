@@ -43,7 +43,7 @@ spec:
       initContainers:
       - name: init-permissions
         image: busybox:1.37.0
-        command: ['sh', '-c', 'mkdir -p /data/loki/tmp /data/loki/etc && chown -R 10001:10001 /data/loki']
+        command: ['sh', '-c', 'mkdir -p /data/loki/tmp /data/loki/etc && if [ "$(stat -c %u /data/loki)" = 10001 ]; then chown 10001:10001 /data/loki/tmp /data/loki/etc; else chown -R 10001:10001 /data/loki; fi']
         volumeMounts:
         - name: {{ $appVolume }}
           mountPath: /data
