@@ -9,6 +9,8 @@ observability:
     containers: /var/lib/docker/containers
   pvc: "{{ .Values.storage.defaultVolumes.apps }}"
   retention: 8736h
+  # Observability is kept on this worker (mini1-w2); preferred, not required.
+  preferredNode: mini1-w2
 
   dashboard:
     image: grafana/grafana-oss:13.0.2

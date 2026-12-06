@@ -23,6 +23,12 @@ spec:
         # The script is read once at startup; restart the pod when it changes.
         checksum/config: {{ include (print $.Template.BasePath "/observability/scope-shim/config-map.yaml") $ | sha256sum }}
     spec:
+      {{- with $.Values.observability.preferredNode }}
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          {{- include "observability.preferredNodeTerm" $ | nindent 10 }}
+      {{- end }}
       containers:
       - name: {{ $.Values.k8s.names.containers.prefix }}{{ $i.label }}{{ $.Values.k8s.names.containers.suffix }}
         image: {{ $s.image }}

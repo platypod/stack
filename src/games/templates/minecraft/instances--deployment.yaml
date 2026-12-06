@@ -23,12 +23,10 @@ spec:
       labels:
         app: {{ $pod }}
     spec:
-      # No externalIP/nodeSelector needed here — unlike mc-router (which must
-      # sit on chuwi-cp1 to hold the shared externalIP), instance pods are
-      # ClusterIP-only and can run wherever the scheduler finds room,
-      # including the workers. Still tolerate the primary taint so the
-      # scheduler is free to use chuwi-cp1's spare capacity too if a worker
-      # doesn't have room for a given pack's heap.
+      # Pinned to the bare-metal node in prod like every game (the workers are
+      # reserved for observability); the toleration below lets it use the
+      # primary node's capacity.
+      {{- include "games.baremetalPin" $ | nindent 6 }}
       tolerations:
       - key: platypod.io/reserved
         operator: Equal

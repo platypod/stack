@@ -38,6 +38,7 @@ spec:
               - key: platypod.io/node-class
                 operator: NotIn
                 values: ["primary"]
+          {{- include "observability.preferredNodeTerm" $ | nindent 10 }}
       initContainers:
       - name: init-permissions
         image: busybox:1.37.0

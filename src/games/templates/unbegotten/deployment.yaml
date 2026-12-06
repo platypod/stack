@@ -19,6 +19,8 @@ spec:
       labels:
         app: {{ $pod }}
     spec:
+      {{- include "games.primaryToleration" $ | nindent 6 }}
+      {{- include "games.baremetalPin" $ | nindent 6 }}
       containers:
       - name: {{ .Values.k8s.names.containers.prefix }}{{ .Values.unbegotten.label }}{{ .Values.k8s.names.containers.suffix }}
         image: {{ .Values.unbegotten.image }}

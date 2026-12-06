@@ -42,6 +42,7 @@ spec:
               - key: platypod.io/node-class
                 operator: NotIn
                 values: ["primary"]
+          {{- include "observability.preferredNodeTerm" $ | nindent 10 }}
       containers:
       - name: {{ .Values.k8s.names.containers.prefix }}{{ .Values.observability.metrics.label }}{{ .Values.k8s.names.containers.suffix }}
         image: {{ .Values.observability.metrics.image }}

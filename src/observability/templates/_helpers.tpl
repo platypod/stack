@@ -80,3 +80,22 @@ nodeSelector:
   node.platypod/platform: baremetal
 {{- end }}
 {{- end -}}
+
+{{/*
+Observability lives on the one worker named by observability.preferredNode
+(mini1-w2 in prod; unset/unmatched on local, where it is a no-op). Emitted as a
+*preferred* node-affinity term (weight 100) so a rollout can still surge onto
+another worker when that node is full. Include inside an existing
+`preferredDuringSchedulingIgnoredDuringExecution:` list:
+  {{- include "observability.preferredNodeTerm" $ | nindent 10 }}
+*/}}
+{{- define "observability.preferredNodeTerm" -}}
+{{- with .Values.observability.preferredNode }}
+- weight: 100
+  preference:
+    matchExpressions:
+    - key: kubernetes.io/hostname
+      operator: In
+      values: [{{ . | quote }}]
+{{- end }}
+{{- end -}}

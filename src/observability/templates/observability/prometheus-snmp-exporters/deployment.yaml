@@ -16,6 +16,12 @@ spec:
       labels:
         app: {{ $pod }}
     spec:
+      {{- with $.Values.observability.preferredNode }}
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          {{- include "observability.preferredNodeTerm" $ | nindent 10 }}
+      {{- end }}
       initContainers:
         - name: snmp-generator
           image: golang:1.23-bookworm

@@ -15,6 +15,12 @@ spec:
       labels:
         app: {{ $pod }}
     spec:
+      {{- with $.Values.observability.preferredNode }}
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          {{- include "observability.preferredNodeTerm" $ | nindent 10 }}
+      {{- end }}
       containers:
       - name: {{ .Values.k8s.names.containers.prefix }}{{ .Values.observability.labelProxy.label }}{{ .Values.k8s.names.containers.suffix }}
         image: {{ .Values.observability.labelProxy.image }}
