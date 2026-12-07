@@ -41,6 +41,8 @@ data:
         - 149.112.112.10
         - 2620:fe::10
         - 2620:fe::fe:10
+        - 1.1.1.1
+        - 9.9.9.9
       all_servers: false
       fastest_addr: false
       fastest_timeout: 1s
