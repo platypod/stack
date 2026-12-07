@@ -148,6 +148,14 @@ Consolidated backlog for the service stack. Cluster/infra TODOs live under
 
 ## Later / Potential additions
 
+- **Unbound recursive resolver behind AdGuard (to discuss).** AdGuard's upstream is
+  Cloudflare DoH (`cloudflare-dns.com`) since Quad9 left France on 2026-11-24 and
+  refuses every query from here. A local Unbound resolving straight from the root
+  servers would remove the third-party upstream, so no provider can be blocked or
+  ordered to censor. Trade-offs to settle: the ISP sees the queries, and DNSSEC
+  validation becomes ours. Module: `security`. Context in
+  `src/security/templates/adguard/config-map.yaml`.
+
 - **Observability alerting (alertmanager + rules).** The OTLP stack (Mimir, Loki,
   Tempo, Grafana) is deployed but has no alert rules or notification routing. Add
   an alerting engine + Alertmanager; define rules for disk pressure, crash-looping
