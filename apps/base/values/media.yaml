@@ -446,9 +446,12 @@ komga:
   # afterward are left alone). See komga--setup-job.yaml for the rest of each
   # library's scan settings.
   convertToCbz: true
-  # `bds` and `mangas` are TOP-LEVEL media folders, siblings of each other and of
-  # books/anime/movies/series. Neither is nested under the other, and neither is
-  # inside a service's app data: until 2026-09-17 both lived under `manga/`,
+  # `bds` is a TOP-LEVEL media folder, a sibling of books/anime/movies/series,
+  # and not inside a service's app data. `mangas` is NOT a Komga library any
+  # more (since 2026-12-06): Suwayomi owns it as its download/reading library.
+  # A hand-made library `test` -> /data/mangas-metadata also exists in the live
+  # Komga; it is not declared here (the Job never touches it) and is in no
+  # access group, so only Komga admins can see it. Until 2026-09-17 both lived under `manga/`,
   # which was really Suwayomi's download root, so BD sat inside the manga
   # downloader's working directory and got `chown -R`'d to uid 1000 on every
   # Suwayomi restart -- which is what made the tree unmanageable from the laptop
@@ -457,8 +460,6 @@ komga:
   libraries:
     - name: bds
       root: "{{ .Values.media.system.data.path }}/bds"
-    - name: mangas
-      root: "{{ .Values.media.system.data.path }}/mangas"
     - name: ebooks
       root: "{{ .Values.media.system.data.path }}/books"
   # Who reads what. Keys are LLDAP groups (generated into LLDAP by the
@@ -483,7 +484,6 @@ komga:
     groups:
       komga_bds: [bds]
       komga_ebooks: [ebooks]
-      komga_mangas: [mangas]
   # Default dashboard (home page) layout for everyone, as the ordered list of
   # sections to show -- written by the setup script to the GLOBAL client setting
   # `webui.recommended.all`. A user who edited their own dashboard (pencil icon)
@@ -616,8 +616,8 @@ suwayomi:
   #   suwayomi-setup Job is a post-upgrade hook that declaratively re-sets
   #   extensionRepos below on every deploy.
   image: ghcr.io/suwayomi/suwayomi-server:v2.4.2366
-  # Media subpath holding the manga library — the SAME top-level `mangas` folder
-  # Komga serves (komga.libraries above), not a folder of Suwayomi's own.
+  # Media subpath holding the manga library — the top-level `mangas` folder.
+  # Komga no longer serves it: Suwayomi is the only manga reader.
   #
   # Unlike the *arrs there is no import/move step: Suwayomi is downloader AND
   # library manager, and it hard-codes its layout as

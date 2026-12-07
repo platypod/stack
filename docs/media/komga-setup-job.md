@@ -23,7 +23,7 @@ the seed is not consulted) and, per LLDAP user matched to a Komga account by
 email:
 
 - in a group of `komga.access.groups` (`komga_bds` → `bds`, `komga_ebooks` →
-  `ebooks`, `komga_mangas` → `mangas`): create the account if missing (random
+  `ebooks`): create the account if missing (random
   password, OIDC-only login; admin roles too if in `komga_admin`), then pin its
   shared libraries to the **union** of its groups' libraries
   (`sharedAllLibraries: false`). An OIDC login later matches that account by
