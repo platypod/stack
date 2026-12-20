@@ -313,7 +313,7 @@ terraria:
   loadBalancerIP: "" # MetalLB path only (dev); ignored when externalIP is set.
   # Pin to the node that owns externalIP. Required in prod.
   nodeSelector: {}
-  image: brammys/terraria:1.4.5.6
+  image: brammys/terraria:1.4.5.7
   port: 7777
   server:
     worldName: Dedicated
