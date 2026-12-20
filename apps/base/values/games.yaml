@@ -313,7 +313,7 @@ terraria:
   loadBalancerIP: "" # MetalLB path only (dev); ignored when externalIP is set.
   # Pin to the node that owns externalIP. Required in prod.
   nodeSelector: {}
-  image: brammys/terraria:1.4.5.7
+  image: beardedio/terraria:vanilla-1.4.6.2
   port: 7777
   server:
     worldName: Dedicated
@@ -323,10 +323,9 @@ terraria:
     password: changeme
     maxPlayers: 8
     motd: "Platypod Terraria"
-    # Passthrough for any other brammys/terraria TERRARIA_* env var, e.g.:
-    #   extraEnv:
-    #     TERRARIA_SEED: "for the worthy"
-    #     TERRARIA_NOUPNP: "1"
+    # Extra TerrariaServer CLI flags, e.g. ["-seed", "for the worthy", "-secure"].
+    extraArgs: []
+    # Extra container env vars (rarely needed with beardedio/terraria).
     extraEnv: {}
   pvc: "{{ .Values.storage.defaultVolumes.games }}"
   resources:
