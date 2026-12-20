@@ -37,23 +37,39 @@ spec:
         image: {{ .Values.terraria.image }}
         resources:
           {{- toYaml .Values.terraria.resources | nindent 10 }}
+        # beardedio/terraria: the entrypoint (run.sh) already passes
+        # -config /config/serverconfig.txt and appends our args to the command
+        # line. Worlds live in /config too (it symlinks Worlds -> /config).
+        # `-world` + `-autocreate` (not the `world` env) so a missing world
+        # is generated instead of the image exiting.
+        args:
+        - -world
+        - /config/{{ .Values.terraria.server.worldName }}.wld
+        - -autocreate
+        - {{ .Values.terraria.server.autocreate | quote }}
+        - -worldname
+        - {{ .Values.terraria.server.worldName | quote }}
+        - -port
+        - {{ .Values.terraria.port | quote }}
+        - -password
+        - {{ .Values.terraria.server.password | quote }}
+        - -maxplayers
+        - {{ .Values.terraria.server.maxPlayers | quote }}
+        - -motd
+        - {{ .Values.terraria.server.motd | quote }}
+        {{- range .Values.terraria.server.extraArgs }}
+        - {{ . | quote }}
+        {{- end }}
+        {{- with .Values.terraria.server.extraEnv }}
         env:
-        - name: TERRARIA_PORT
-          value: {{ .Values.terraria.port | quote }}
-        - name: TERRARIA_WORLD
-          value: {{ .Values.terraria.server.worldName | quote }}
-        - name: TERRARIA_AUTOCREATE
-          value: {{ .Values.terraria.server.autocreate | quote }}
-        - name: TERRARIA_PASSWORD
-          value: {{ .Values.terraria.server.password | quote }}
-        - name: TERRARIA_MAXPLAYERS
-          value: {{ .Values.terraria.server.maxPlayers | quote }}
-        - name: TERRARIA_MOTD
-          value: {{ .Values.terraria.server.motd | quote }}
-        {{- range $key, $value := .Values.terraria.server.extraEnv }}
+        {{- range $key, $value := . }}
         - name: {{ $key }}
           value: {{ $value | quote }}
         {{- end }}
+        {{- end }}
+        # The server needs a TTY or it NREs on world load.
+        stdin: true
+        tty: true
         ports:
         - name: game-udp
           containerPort: {{ .Values.terraria.port }}
@@ -63,11 +79,8 @@ spec:
           protocol: TCP
         volumeMounts:
         - name: data
-          mountPath: /worlds
+          mountPath: /config
           subPath: terraria/worlds
-        - name: data
-          mountPath: /configs
-          subPath: terraria/configs
       volumes:
       - name: data
         persistentVolumeClaim:
