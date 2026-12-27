@@ -1,0 +1,978 @@
+{
+  "uid": "finance-business",
+  "title": "Finance - Business",
+  "tags": [
+    "finance",
+    "business"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-1y",
+    "to": "now"
+  },
+  "description": "Micro-entrepreneur figures published by finance-pipelines into the `finance` Mimir tenant: invoices, URSSAF declarations and what is still to be declared.",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Invoiced",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (sum_over_time({__name__=~\"finance_business_invoiced_eur\", person=~\"${person}\"}[$__range]))",
+          "legendFormat": "{{person}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Excluding VAT, by month of service, over the time range."
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Declared to URSSAF",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (sum_over_time({__name__=~\"finance_business_turnover_declared_eur\", person=~\"${person}\"}[$__range]))",
+          "legendFormat": "{{person}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Turnover declared (cash basis) over the time range."
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Charges",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (sum_over_time({__name__=~\"finance_business_urssaf_total_eur\", person=~\"${person}\"}[$__range]))",
+          "legendFormat": "{{person}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Contributions, training contribution and versement libératoire over the time range."
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Net after charges",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (sum_over_time({__name__=~\"finance_business_net_after_charges_eur\", person=~\"${person}\"}[$__range]))",
+          "legendFormat": "{{person}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Declared turnover minus charges."
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Charge rate",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (sum_over_time({__name__=~\"finance_business_urssaf_total_eur\", person=~\"${person}\"}[$__range])) / sum by (person) (sum_over_time({__name__=~\"finance_business_turnover_declared_eur\", person=~\"${person}\"}[$__range]))",
+          "legendFormat": "{{person}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Charges over declared turnover."
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Average daily rate",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (sum_over_time({__name__=~\"finance_business_invoiced_eur\", person=~\"${person}\"}[$__range])) / sum by (person) (sum_over_time({__name__=~\"finance_business_days_worked\", person=~\"${person}\"}[$__range]))",
+          "legendFormat": "{{person}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Invoiced over days billed."
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Waiting to be declared",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_pending_turnover_eur\", person=~\"${person}\"}[15d]))",
+          "legendFormat": "{{person}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Invoiced but not yet in a URSSAF declaration, as of the last pipeline run."
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Invoices waiting",
+      "gridPos": {
+        "x": 6,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_pending_invoices\", person=~\"${person}\"}[15d]))",
+          "legendFormat": "{{person}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Number of invoices not yet declared."
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Next URSSAF payment (expected)",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_next_payment_eur\", person=~\"${person}\"}[15d]))",
+          "legendFormat": "{{person}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Pending invoices expected in the next declaration, at the latest declared rates. An estimate."
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Cash to set aside",
+      "gridPos": {
+        "x": 18,
+        "y": 4,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_set_aside_eur\", person=~\"${person}\"}[15d]))",
+          "legendFormat": "{{person}}",
+          "refId": "A",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "description": "Charges on everything invoiced and not yet declared, at the latest declared rates."
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Invoiced vs declared (${view:text})",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_${view}invoiced_eur\", person=~\"${person}\"}[45d]))",
+          "legendFormat": "Invoiced · {{person}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_${view}turnover_declared_eur\", person=~\"${person}\"}[45d]))",
+          "legendFormat": "Declared · {{person}}",
+          "refId": "B",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_${view}net_after_charges_eur\", person=~\"${person}\"}[45d]))",
+          "legendFormat": "Net after charges · {{person}}",
+          "refId": "C",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "lineInterpolation": "stepAfter"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Invoiced sits on the month of service, declared on the month the client paid: the gap is the payment delay."
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Charges (${view:text})",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_${view}urssaf_contributions_eur\", person=~\"${person}\"}[45d]))",
+          "legendFormat": "Contributions · {{person}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_${view}urssaf_cfp_eur\", person=~\"${person}\"}[45d]))",
+          "legendFormat": "Training (CFP) · {{person}}",
+          "refId": "B",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_${view}income_tax_vl_eur\", person=~\"${person}\"}[45d]))",
+          "legendFormat": "Versement libératoire · {{person}}",
+          "refId": "C",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 60,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "lineInterpolation": "stepAfter",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Effective charge rate",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_effective_charge_rate_percent\", person=~\"${person}\"}[45d]))",
+          "legendFormat": "Rate · {{person}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "lineInterpolation": "stepAfter"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "max": 40,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Per declaration. Rounding to whole euros moves it by a few hundredths."
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Days billed and daily rate",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_days_worked\", person=~\"${person}\"}[45d]))",
+          "legendFormat": "Days · {{person}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_daily_rate_eur\", person=~\"${person}\"}[45d]))",
+          "legendFormat": "Daily rate · {{person}}",
+          "refId": "B",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "barAlignment": 0
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "Daily rate.*"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Payment delay (months from invoice to declaration)",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "max by (person) (last_over_time({__name__=~\"finance_business_payment_lag_months\", person=~\"${person}\"}[45d]))",
+          "legendFormat": "Months · {{person}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "lineInterpolation": "stepAfter"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "By month of service, known once the invoice has been declared."
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "view",
+        "label": "View",
+        "type": "custom",
+        "query": "Monthly : (),Year to date : (ytd_),Rolling 12 months : (r12_)",
+        "current": {
+          "text": "Monthly",
+          "value": "()",
+          "selected": true
+        },
+        "options": [
+          {
+            "text": "Monthly",
+            "value": "()",
+            "selected": true
+          },
+          {
+            "text": "Year to date",
+            "value": "(ytd_)",
+            "selected": false
+          },
+          {
+            "text": "Rolling 12 months",
+            "value": "(r12_)",
+            "selected": false
+          }
+        ],
+        "includeAll": false,
+        "multi": false,
+        "hide": 0
+      },
+      {
+        "name": "person",
+        "label": "Person",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "metrics-finance"
+        },
+        "query": {
+          "query": "label_values({__name__=~\"finance_business_(invoiced_eur|pending_invoices)\"}, person)",
+          "refId": "person"
+        },
+        "definition": "label_values({__name__=~\"finance_business_(invoiced_eur|pending_invoices)\"}, person)",
+        "includeAll": true,
+        "allValue": ".+",
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "hide": 0
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  }
+}

@@ -1,0 +1,53 @@
+{{- if and .Values.finance.enable .Values.finance.pipelines.business.enable }}
+{{- $secret := print .Values.k8s.names.services.prefix .Values.finance.label .Values.k8s.names.services.suffix "-pipeline-env" }}
+apiVersion: batch/v1
+kind: CronJob
+
+metadata:
+  name: {{ .Values.finance.label }}-business
+
+spec:
+  schedule: {{ .Values.finance.pipelines.business.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+          containers:
+          - name: business
+            image: {{ .Values.finance.image }}
+            args: ["run", "business"]
+            envFrom:
+            - secretRef:
+                name: {{ $secret }}
+            env:
+            - name: OTEL_SERVICE_NAME
+              value: finance-business
+            # business.yaml (private) + one folder of invoice / URSSAF PDFs per business
+            - name: BUSINESS_DIR
+              value: /data/business
+            # Re-parse files stored by an older parser version (a no-op when versions match).
+            - name: BUSINESS_REPARSE
+              value: "1"
+            resources:
+              {{- toYaml .Values.finance.pipelines.resources | nindent 14 }}
+            volumeMounts:
+            - name: business
+              mountPath: /data/business
+              readOnly: true
+              subPath: {{ .Values.finance.pipelines.business.source.subPath }}
+          volumes:
+          # The Synology exports `homes` only to the laptops: the documents are mirrored into the
+          # apps share (`make sync-business` in finance-pipelines). Read-only here.
+          - name: business
+            persistentVolumeClaim:
+              claimName: {{ tpl .Values.storage.defaultVolumes.apps . }}
+              readOnly: true
+{{- end }}

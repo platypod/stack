@@ -17,6 +17,7 @@ code, contracts and dbt project: [`finance-pipelines/`](../../../finance-pipelin
 | `finance-migrate` (post-install/upgrade hook Job) | `pp migrate`: schemas, grants, `ops` tables and contract-generated DDL. Idempotent. |
 | `finance-payslips` (CronJob, weekly, **off by default**) + read-only NFS PV/PVC `finance-payslips` | Payslip pipeline on the NAS home share (`finance.pipelines.payslips`). Image carries tesseract/poppler for the scanned months. |
 | `finance-bank` (CronJob, weekly Mon 06:45; off by default, **on in prod**) | Bank pipeline: CA statements + private `accounts.yaml`/`rules.yaml`/`overrides.csv` (read-only subPath `finance/bank-statements` of the apps share, filled by `make sync-bank`) → bronze/silver/gold → published to Mimir. See finance-pipelines README *Bank statements*. |
+| `finance-business` (CronJob, weekly Mon 07:00, **off by default**) | Micro-entrepreneur pipeline: invoices + URSSAF declarations + private `business.yaml` (read-only subPath `finance/business` of the apps share, filled by `make sync-business`) → bronze/silver/gold → published to Mimir. Needs image >= v0.5.0. |
 | `finance-db-dump` (CronJob, nightly) | Logical `pg_dump -Fc` to the NFS `apps` share, verified with `pg_restore --list`, 14-day retention. See *Backups*. |
 | `finance-heartbeat` (CronJob, daily) | Canary pipeline: ingest → dbt → contract tests, with traces/metrics/logs and OpenLineage events. |
 
@@ -49,7 +50,11 @@ To enable elsewhere:
 6. **Bank statements**: `finance.pipelines.bank.enable: true`; mirror the inputs with `make sync-bank` in finance-pipelines,
    then `kubectl -n <ns> create job --from=cronjob/finance-bank <name>`. Account visibility (`group:finance` = LLDAP group
    `finance_user`) and the person of each account are in the private `accounts.yaml`.
-7. **Detail dashboard**: "Finance - Bank detail" (every operation, filters, review queue) is in the shared Grafana's
+7. **Business** (micro-entrepreneur, image >= v0.5.0): write `business.yaml` in `<apps>/finance/business/`
+   (format: finance-pipelines README *Business*), mirror the documents with `make sync-business`, set
+   `finance.pipelines.business.enable: true`. `visibility` must equal the person's Grafana login. Dashboard:
+   "Finance - Business".
+8. **Detail dashboard**: "Finance - Bank detail" (every operation, filters, review queue) is in the shared Grafana's
    Finance folder. It queries Postgres through the `Finance (Postgres)` datasource (uid `finance-pg`, role `finance_grafana`,
    `gold` only), provisioned when `finance.enable` and `finance.publish.enable` are both true. **That datasource is not scoped
    per user** (no shim in front of Postgres, and Grafana OSS has no datasource permissions): anyone who can log in to the

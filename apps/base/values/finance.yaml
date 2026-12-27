@@ -84,6 +84,14 @@ finance:
       schedule: "45 6 * * 1"
       source:
         subPath: finance/bank-statements
+    # Micro-entrepreneur: invoices and URSSAF declarations + the private business.yaml, mirrored to
+    # <apps>/finance/business (`make sync-business` in finance-pipelines). Weekly; a no-op unless a new
+    # document showed up. Needs an image that has `pp run business` (finance-pipelines >= v0.5.0).
+    business:
+      enable: false
+      schedule: "0 7 * * 1"
+      source:
+        subPath: finance/business
   # Nightly logical backup (pg_dump -Fc) to the NFS apps share, in addition to the
   # generic file-level `localDb` tar. Restore: see src/finance/README.md.
   backup:
