@@ -38,6 +38,27 @@ spec:
         runAsUser: 1000
         runAsGroup: 1000
       initContainers:
+      # Photos are on the shared apps volume: take only this service's own folder,
+      # once. Never a pod-level fsGroup, which would chown the whole share.
+      - name: own-photos
+        image: busybox:1.37.0
+        securityContext:
+          runAsNonRoot: false
+          runAsUser: 0
+        command:
+        - /bin/sh
+        - -c
+        - if [ "$(stat -c %u /data)" != 1000 ]; then chown 1000:1000 /data; fi
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            memory: 32Mi
+        volumeMounts:
+        - name: photos
+          mountPath: /data
+          subPath: {{ $m.label }}
       - name: wait-for-db
         image: {{ $m.database.image }}
         # -U is required: user 1000 has no name in this image, and pg_isready stops there.
@@ -77,6 +98,10 @@ spec:
           allowPrivilegeEscalation: false
           capabilities:
             drop: [ALL]
+        volumeMounts:
+        - name: photos
+          mountPath: /data
+          subPath: {{ $m.label }}
         readinessProbe:
           httpGet:
             path: /api/health
@@ -89,4 +114,8 @@ spec:
           initialDelaySeconds: 30
           periodSeconds: 30
           failureThreshold: 5
+      volumes:
+      - name: photos
+        persistentVolumeClaim:
+          claimName: {{ tpl $m.pvc . }}
 {{- end }}

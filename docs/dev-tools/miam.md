@@ -8,6 +8,10 @@ Source and docs: [platypod/miam](https://github.com/platypod/miam).
 - **Enabled on prod only.** Local has no credentials for it.
 - **Database:** its own `postgres:17` (`miam-db`) on a local volume, on the bare-metal
   node. The app runs on the same node.
+- **Photos:** in `miam/` on the `apps` volume (NFS on prod).
+- **Outside services:** places to eat come from an open OpenStreetMap export, downloaded
+  weekly; addresses from `data.geopf.fr`; map images are loaded by the browser from
+  `tile.openstreetmap.org`. No key.
 - **Auth:** two layers. Authelia lets in `miam_user` and `admins`; Miam then signs the
   person in through OIDC. To give someone access, add them to `miam_user` in LLDAP.
   They join a household with an invitation from inside the app.
@@ -28,4 +32,6 @@ passwords are set when the database is first created: changing them later also n
 `miam-db-dump` writes a checked dump every night at 03:35 to
 `_db-backups/miam-logical/` on the NFS `apps` share, kept 14 days. To restore, stop the
 app, then as the owner role run `pg_restore --clean --if-exists --no-owner -d miam <file>`.
+Photos are not in the dump. They are plain files in `miam/photos/` on the same share, so
+that share's own backup covers them, or nothing does.
 The `miam_app` role is not in the dump; the init script creates it on a new database.
