@@ -400,7 +400,15 @@ uptimeKuma:
   # `extraMonitors` takes the same entries and is added to `monitors`: set it in
   # platypod-sops for services outside this repo. To retire one, set its `enable`
   # to false for one deploy (which deletes it), then drop the entry.
+  # Machines: `type: ping` (host) or `type: port` (host, port) instead of `url`.
+  # `retries` (default 2) = failed checks, one a minute, tolerated before "down".
+  # `resend` (default never) = repeat the down message every N checks.
+  # `notify: true` sends down/up messages to Telegram; off for everything by default.
   extraMonitors: []
+  # Alerts bot, set in platypod-sops. Empty = no notification (and it is removed).
+  telegram:
+    botToken: ""
+    chatId: ""
   monitors:
     - { name: "Homepage",     url: "http://homepage:3000" }
     - { name: "Traefik",      url: "http://traefik-dashboard:9999" }

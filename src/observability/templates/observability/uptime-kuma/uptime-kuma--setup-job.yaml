@@ -9,12 +9,30 @@
   Flow (idempotent — safe on every deploy):
     1. Wait for the Socket.io endpoint.
     2. setup() the admin on a virgin instance; otherwise log in.
-    3. Diff desired monitors (.Values.uptimeKuma.monitors + extraMonitors) against
-       existing ones (matched by name) and add only the missing ones.
+    3. Create, update or remove the Telegram notification (uptimeKuma.telegram).
+    4. Diff desired monitors (.Values.uptimeKuma.monitors + extraMonitors) against
+       existing ones (matched by name): add the missing ones, fix changed targets,
+       and link the notification to those with `notify: true`.
 
-  Monitors are in-cluster HTTP checks (ClusterIP), so they bypass Authelia and
-  report real app health rather than a 302 to the login page.
+  Service monitors are in-cluster HTTP checks (ClusterIP), so they bypass Authelia
+  and report real app health rather than a 302 to the login page. Machines use
+  `type: ping` or `type: port`.
 */ -}}
+{{- $telegram := and .Values.uptimeKuma.telegram.botToken .Values.uptimeKuma.telegram.chatId }}
+{{- if $telegram }}
+apiVersion: v1
+kind: Secret
+
+metadata:
+  name: uptime-kuma-telegram
+
+type: Opaque
+stringData:
+  botToken: {{ .Values.uptimeKuma.telegram.botToken | quote }}
+  chatId: {{ .Values.uptimeKuma.telegram.chatId | toString | quote }}
+
+---
+{{- end }}
 {{- $svc := print .Values.k8s.names.services.prefix .Values.uptimeKuma.label .Values.k8s.names.services.suffix }}
 apiVersion: batch/v1
 kind: Job
@@ -43,6 +61,18 @@ spec:
           value: "{{ .Values.uptimeKuma.credentials.password }}"
         - name: UK_MONITORS
           value: {{ tpl (concat .Values.uptimeKuma.monitors (default list .Values.uptimeKuma.extraMonitors) | toJson) . | quote }}
+        {{- if $telegram }}
+        - name: TG_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: uptime-kuma-telegram
+              key: botToken
+        - name: TG_CHAT
+          valueFrom:
+            secretKeyRef:
+              name: uptime-kuma-telegram
+              key: chatId
+        {{- end }}
         command:
         - sh
         - -c
@@ -50,7 +80,7 @@ spec:
           pip install --quiet --disable-pip-version-check uptime-kuma-api==1.2.1 || exit 1
           python3 - <<'PY'
           import json, os, time
-          from uptime_kuma_api import UptimeKumaApi, MonitorType
+          from uptime_kuma_api import UptimeKumaApi, MonitorType, NotificationType
 
           URL  = os.environ["UK_URL"]
           USER = os.environ["UK_USER"]
@@ -78,7 +108,55 @@ spec:
           api.login(USER, PASS)
           print("Logged in.")
 
-          # 2. reconcile monitors (matched by name). Only ENABLED services are
+          # 2. reconcile the Telegram notification (matched by name). It is never a
+          #    default one: only monitors with `notify: true` use it. Without a
+          #    token and a chat id it is removed, which also unlinks it.
+          NOTIF = "Telegram (platypod)"
+          token, chat = os.environ.get("TG_TOKEN", ""), os.environ.get("TG_CHAT", "")
+          notif = next((n for n in api.get_notifications() if n["name"] == NOTIF), None)
+          notif_id = notif["id"] if notif else None
+          try:
+              if token and chat:
+                  conf = dict(name=NOTIF, type=NotificationType.TELEGRAM, isDefault=False,
+                              applyExisting=False, telegramBotToken=token, telegramChatID=chat)
+                  if notif is None:
+                      notif_id = api.add_notification(**conf)["id"]
+                      print(f"  + notification {NOTIF}")
+                  elif (notif.get("telegramBotToken"), str(notif.get("telegramChatID"))) != (token, chat):
+                      api.edit_notification(notif_id, **conf)
+                      print(f"  ~ notification {NOTIF}")
+              elif notif:
+                  api.delete_notification(notif_id); notif_id = None
+                  print(f"  - notification {NOTIF}")
+          except Exception as e:
+              # type only: the message could carry the token
+              print(f"  ! notification {NOTIF} failed: {type(e).__name__}")
+
+          # What a monitor entry should look like in Uptime-Kuma.
+          def target(m):
+              t = m.get("type", "http")
+              if t == "ping":
+                  want = {"type": MonitorType.PING, "hostname": m["host"]}
+              elif t == "port":
+                  want = {"type": MonitorType.PORT, "hostname": m["host"], "port": int(m["port"])}
+              else:
+                  want = {"type": MonitorType.HTTP, "url": m["url"]}
+              if "retries" in m:
+                  want["maxretries"] = int(m["retries"])
+              if "resend" in m:
+                  want["resendInterval"] = int(m["resend"])
+              return want
+          def show(m):
+              return m.get("url") or ":".join(str(m[k]) for k in ("host", "port") if k in m)
+          # Links to the notifications of `cur`, with ours added or removed.
+          # Notifications linked by hand are kept.
+          def links(m, cur):
+              ids = set(cur.get("notificationIDList") or []) - {notif_id}
+              if notif_id and str(m.get("notify", "false")).lower() == "true":
+                  ids.add(notif_id)
+              return ids
+
+          # 3. reconcile monitors (matched by name). Only ENABLED services are
           #    desired; a monitor's tpl'd `enable` flag gates it (absent = always-on
           #    = enabled). Managed-but-disabled monitors are pruned.
           def enabled(m):
@@ -92,18 +170,24 @@ spec:
               cur = existing.get(mon["name"])
               if cur is None:
                   try:
-                      api.add_monitor(type=MonitorType.HTTP, name=mon["name"],
-                                      url=mon["url"], accepted_statuscodes=ACCEPT,
-                                      interval=60, maxretries=2)
-                      print(f"  + {mon['name']} -> {mon['url']}"); added += 1
+                      args = {"maxretries": 2, **target(mon)}
+                      if args["type"] == MonitorType.HTTP:
+                          args["accepted_statuscodes"] = ACCEPT
+                      api.add_monitor(name=mon["name"], interval=60,
+                                      notificationIDList=sorted(links(mon, {})), **args)
+                      print(f"  + {mon['name']} -> {show(mon)}"); added += 1
                   except Exception as e:
                       print(f"  ! {mon['name']} add failed: {str(e)[:100]}")
-              elif cur.get("url") != mon["url"]:
-                  try:
-                      api.edit_monitor(cur["id"], url=mon["url"])
-                      print(f"  ~ {mon['name']} url {cur.get('url')} -> {mon['url']}"); updated += 1
-                  except Exception as e:
-                      print(f"  ! {mon['name']} edit failed: {str(e)[:100]}")
+                  continue
+              try:
+                  change = {k: v for k, v in target(mon).items() if cur.get(k) != v}
+                  if links(mon, cur) != set(cur.get("notificationIDList") or []):
+                      change["notificationIDList"] = sorted(links(mon, cur))
+                  if change:
+                      api.edit_monitor(cur["id"], **change)
+                      print(f"  ~ {mon['name']} {', '.join(sorted(change))} -> {show(mon)}"); updated += 1
+              except Exception as e:
+                  print(f"  ! {mon['name']} edit failed: {str(e)[:100]}")
           # prune monitors the stack manages but that are now disabled — never
           # touches enabled monitors or user-created ones (names outside `managed`)
           for name in managed - desired_names:
@@ -114,7 +198,7 @@ spec:
                   except Exception as e:
                       print(f"  ! {name} prune failed: {str(e)[:100]}")
 
-          # 3. publish a status page (slug "all") listing every monitor — this is
+          # 4. publish a status page (slug "all") listing every monitor — this is
           #    what the Homepage `uptimekuma` widget reads (it has no auth; it
           #    fetches /api/status-page/all). Slug MUST match the Homepage tile's
           #    `slug:` in src/core/.../homepage--config-map.yaml.
