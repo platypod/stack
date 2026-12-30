@@ -18,6 +18,7 @@ spec:
         spec:
           {{- include "miam.placement" . | nindent 10 }}
           restartPolicy: Never
+          automountServiceAccountToken: false
           containers:
           - name: dump
             image: {{ tpl $b.image . }}
@@ -37,6 +38,8 @@ spec:
             - -c
             - |
               set -euo pipefail
+              # Allergies, addresses, emails: readable by root only.
+              umask 077
               # A logical, consistent snapshot (custom format) of the whole database - unlike a
               # file-level copy of a running data directory. Owner role: it must read every household.
               export PGUSER="$POSTGRES_USER" PGPASSWORD="$POSTGRES_PASSWORD"

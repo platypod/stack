@@ -33,10 +33,13 @@ spec:
         hostnames:
         - {{ tpl .Values.authelia.host . }}
       {{- end }}
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       initContainers:
       # Photos are on the shared apps volume: take only this service's own folder,
       # once. Never a pod-level fsGroup, which would chown the whole share.
@@ -96,9 +99,12 @@ spec:
           value: "{{ $m.oidc.adminGroup }}"
         securityContext:
           allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
           capabilities:
             drop: [ALL]
         volumeMounts:
+        - name: tmp
+          mountPath: /tmp
         - name: photos
           mountPath: /data
           subPath: {{ $m.label }}
@@ -115,6 +121,10 @@ spec:
           periodSeconds: 30
           failureThreshold: 5
       volumes:
+      # The weekly list of places is downloaded here, and photos are received.
+      - name: tmp
+        emptyDir:
+          sizeLimit: 1Gi
       - name: photos
         persistentVolumeClaim:
           claimName: {{ tpl $m.pvc . }}
