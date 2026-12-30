@@ -1,0 +1,25 @@
+# Services whose charts live in the private platypod-sops repo (private/), not
+# here. This file deliberately names none of them. Separate from secrets.yaml so
+# that a broken private chart can't block secrets from being applied.
+#
+# The platypod-sops GitRepository is declared in secrets.yaml. Its private/apps/
+# folder must exist on the tracked branch before this file is pushed.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: private-apps
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./private/apps
+  prune: true
+  targetNamespace: local-platypod
+  postBuild:
+    substitute:
+      env: local
+  sourceRef:
+    kind: GitRepository
+    name: platypod-sops
+  dependsOn:
+    - name: secrets
+    - name: infra-crds
