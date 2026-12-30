@@ -419,7 +419,7 @@ uptimeKuma:
     - { name: "Loki",         url: "http://loki:3100/ready" }
     - { name: "Tempo",        url: "http://tempo:80/ready" }
     - { name: "Pyroscope",    url: "http://pyroscope:4040/ready" }
-    - { name: "AdGuard",      url: "http://adguard:80",          enable: "{{ .Values.adguard.enable }}" }
+    - { name: "AdGuard",      url: "http://adguard:{{ .Values.adguard.ports.http.targetPort }}", enable: "{{ .Values.adguard.enable }}" }
     - { name: "BookStack",    url: "http://bookstack:80",        enable: "{{ .Values.bookstack.enable }}" }
     - { name: "Wiki.js",      url: "http://wikijs:3000",         enable: "{{ .Values.wikijs.enable }}" }
     - { name: "Outline",      url: "http://outline:3000",        enable: "{{ .Values.outline.enable }}" }
@@ -445,3 +445,5 @@ uptimeKuma:
     - { name: "RomM",         url: "http://rommapp:8080",        enable: "{{ .Values.rommapp.enable }}" }
     - { name: "PokeClicker",  url: "http://pokeclicker:3000",    enable: "{{ .Values.pokeclicker.enable }}" }
     - { name: "Unbegotten",   url: "http://unbegotten:80",       enable: "{{ .Values.unbegotten.enable }}" }
+    # Old name of Unbegotten: this deletes the leftover monitor. Drop once on prod.
+    - { name: "Sphaze", enable: "false" }
