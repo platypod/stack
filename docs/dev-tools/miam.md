@@ -10,7 +10,8 @@ Source and docs: [platypod/miam](https://github.com/platypod/miam).
   node. The app runs on the same node.
 - **Photos:** in `miam/` on the `apps` volume (NFS on prod).
 - **Outside services:** places to eat come from an open OpenStreetMap export, downloaded
-  weekly; addresses from `data.geopf.fr`; map images are loaded by the browser from
+  weekly; addresses from `data.geopf.fr`; closures from
+  `recherche-entreprises.api.gouv.fr`; map images are loaded by the browser from
   `tile.openstreetmap.org`. No key.
 - **Auth:** two layers. Authelia lets in `miam_user` and `admins`; Miam then signs the
   person in through OIDC. To give someone access, add them to `miam_user` in LLDAP.
