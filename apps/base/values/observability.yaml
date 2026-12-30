@@ -391,6 +391,10 @@ uptimeKuma:
   # `url` is tpl'd. Disabled services should be removed/commented here.
   # `enable` (tpl'd by the setup Job) gates a monitor on its service's enable flag:
   # disabled services are pruned, not monitored. Always-on infra omits `enable`.
+  # `extraMonitors` takes the same entries and is added to `monitors`: set it in
+  # platypod-sops for services outside this repo. To retire one, set its `enable`
+  # to false for one deploy (which deletes it), then drop the entry.
+  extraMonitors: []
   monitors:
     - { name: "Homepage",     url: "http://homepage:3000" }
     - { name: "Traefik",      url: "http://traefik-dashboard:9999" }

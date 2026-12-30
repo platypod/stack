@@ -9,8 +9,8 @@
   Flow (idempotent — safe on every deploy):
     1. Wait for the Socket.io endpoint.
     2. setup() the admin on a virgin instance; otherwise log in.
-    3. Diff desired monitors (.Values.uptimeKuma.monitors) against existing ones
-       (matched by name) and add only the missing ones.
+    3. Diff desired monitors (.Values.uptimeKuma.monitors + extraMonitors) against
+       existing ones (matched by name) and add only the missing ones.
 
   Monitors are in-cluster HTTP checks (ClusterIP), so they bypass Authelia and
   report real app health rather than a 302 to the login page.
@@ -42,7 +42,7 @@ spec:
         - name: UK_PASS
           value: "{{ .Values.uptimeKuma.credentials.password }}"
         - name: UK_MONITORS
-          value: {{ tpl (.Values.uptimeKuma.monitors | toJson) . | quote }}
+          value: {{ tpl (concat .Values.uptimeKuma.monitors (default list .Values.uptimeKuma.extraMonitors) | toJson) . | quote }}
         command:
         - sh
         - -c
