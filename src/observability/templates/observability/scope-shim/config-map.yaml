@@ -38,6 +38,9 @@ data:
     SECRET  = os.environ.get("SHIM_SECRET", "")
     SECRET_HEADER = os.environ.get("SHIM_SECRET_HEADER", "X-Shim-Auth")
     SHARED  = [t for t in os.environ.get("SHARED_TENANTS", "").split("|") if t]
+    # Alert rules run without a user. They read shared and infrastructure series
+    # only, never anyone's own (owner=<login> or group:<name>).
+    ALERT_OWNERS = "^(" + re.escape(SHARED_OWNER) + "|_admin)$"
     TTL     = int(os.environ.get("CACHE_TTL", "30"))
     PORT    = int(os.environ.get("PORT", "8080"))
 
@@ -157,10 +160,11 @@ data:
             if SECRET and self.headers.get(SECRET_HEADER) != SECRET:
                 return self._send(403, b"forbidden")
             user = self.headers.get(HEADER)
-            if not user:
+            alert = INSTANCE == "metrics" and self.headers.get("FromAlert") == "true"
+            if not user and not alert:
                 return self._send(403, b"no user")
             try:
-                owner, tenant = scope_for(user)
+                owner, tenant = scope_for(user) if user else (ALERT_OWNERS, "")
             except UserNotFound:
                 return self._send(403, b"unknown user")
             except Exception as e:

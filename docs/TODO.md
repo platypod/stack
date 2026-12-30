@@ -155,10 +155,8 @@ Consolidated backlog for the service stack. Cluster/infra TODOs live under
   validation becomes ours. Module: `security`. Context in
   `src/security/templates/adguard/config-map.yaml`.
 
-- **Observability alerting (alertmanager + rules).** The OTLP stack (Mimir, Loki,
-  Tempo, Grafana) is deployed but has no alert rules or notification routing. Add
-  an alerting engine + Alertmanager; define rules for disk pressure, crash-looping
-  pods, and service downtime. Module: `observability`.
+- **Alert on crash-looping pods.** The other alerts exist, see
+  [grafana-alerts](observability/grafana-alerts.md). Module: `observability`.
 
 - **Paperless-NGX** (document management): OCR/tag/search. Needs PostgreSQL +
   Redis + a documents PVC. Module: new `home` or `dev-tools`.

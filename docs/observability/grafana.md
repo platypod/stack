@@ -16,6 +16,7 @@ Dashboards + Explore. Login via Authelia **OIDC** (`generic_oauth`).
   folder to ConfigMap names (keys are `<dashboard>.json`). Each gets its own provider, and
   providers naming the same folder share it. The mounts are optional, so Grafana starts
   without them.
+- **Alert rules:** see [grafana-alerts](grafana-alerts.md).
 - `checksum/config` + `checksum/dashboards` annotations restart Grafana on changes.
 
 ## Gotchas

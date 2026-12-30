@@ -160,6 +160,10 @@ Grafana ─(send_user_header: X-Grafana-User  +  X-Shim-Auth: <secret>)─▶ SC
 - **Admin determination is live LLDAP `admins` membership** — no hardcoded admin
   list anywhere. Add someone to `admins`, they see everything; remove them, they're
   scoped. No redeploy.
+- **Alert rules have no user.** On the metrics instance, a request with the shared secret,
+  `FromAlert: true` and no `X-Grafana-User` gets `^(_shared|_admin)$`: never a person's or
+  a group's series. Anything a signed-in user sends carries their name, even with a forged
+  `FromAlert`, and is scoped as theirs.
 - A separate shim instance per backend (different `UPSTREAM`): metrics →
   prom-label-proxy, logs → Loki.
 

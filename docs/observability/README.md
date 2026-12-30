@@ -6,6 +6,7 @@ per-service reference.
 
 ## Services
 - [grafana](grafana.md) — dashboards + Explore (OIDC login).
+- [grafana-alerts](grafana-alerts.md) — alert rules sent to Telegram.
 - [mimir](mimir.md) — metrics store (Prometheus-compatible).
 - [loki](loki.md) — logs store.
 - [tempo](tempo.md) — traces store.

@@ -17,6 +17,7 @@ spec:
         app: {{ $pod }}
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/observability/grafana/config-map.yaml") . | sha256sum }}
+        checksum/alerting: {{ print (include (print $.Template.BasePath "/observability/grafana/alerting-config-map.yaml") .) .Values.uptimeKuma.telegram.botToken .Values.uptimeKuma.telegram.chatId | sha256sum }}
         checksum/dashboards: {{ include (print $.Template.BasePath "/observability/grafana/dashboards-config-map.yaml") . | sha256sum }}
         {{- if .Values.finance.publish.enable }}
         checksum/dashboards-finance: {{ include (print $.Template.BasePath "/observability/grafana/dashboards-finance-config-map.yaml") . | sha256sum }}
@@ -67,7 +68,17 @@ spec:
         image: {{ .Values.observability.dashboard.image }}
         ports:
         - containerPort: {{ .Values.observability.dashboard.ports.http.targetPort }}
+        {{- if include "observability.telegramAlerts" . }}
+        env:
+        - name: TG_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: uptime-kuma-telegram
+              key: botToken
+        {{- end }}
         volumeMounts:
+        - name: alerting
+          mountPath: /etc/grafana/provisioning/alerting
         - name: conf
           mountPath: /etc/grafana/grafana.ini
           subPath: grafana.ini
@@ -139,6 +150,9 @@ spec:
       - name: {{ $appVolume }}
         persistentVolumeClaim:
           claimName: {{ tpl .Values.observability.pvc . }}
+      - name: alerting
+        configMap:
+          name: {{ .Values.k8s.names.configMaps.prefix }}{{ .Values.observability.dashboard.label }}-alerting{{ .Values.k8s.names.configMaps.suffix }}
       - name: conf
         configMap:
           name: {{ .Values.k8s.names.configMaps.prefix }}{{ .Values.observability.dashboard.label }}{{ .Values.k8s.names.configMaps.suffix }}

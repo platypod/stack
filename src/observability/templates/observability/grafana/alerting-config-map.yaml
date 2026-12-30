@@ -1,0 +1,130 @@
+{{- if .Values.observability.dashboard.enable }}
+{{- /*
+  Alert rules and their Telegram contact points, provisioned from this file.
+
+  Uses the bot set in uptimeKuma.telegram (platypod-sops). Without it, the same
+  file deletes the rules and contacts, because Grafana keeps provisioned ones in
+  its database when they simply disappear from the file.
+
+  Rules name their contact point directly (notification_settings), so the
+  organisation's notification policies are left alone.
+
+  Double-brace expressions meant for Grafana are wrapped in backquotes.
+  See docs/observability/grafana-alerts.md.
+*/ -}}
+{{- $snmp := .Values.observability.otelCollector.receivers.synologySnmp.enable }}
+{{- $max := .Values.observability.dashboard.alerting.diskFullPercent }}
+{{- $days := .Values.observability.dashboard.alerting.certificateDays }}
+{{- $jobs := printf `namespace="%s",k8s_job=~".+-[0-9]{8,}"` .Values.k8s.namespace }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.k8s.names.configMaps.prefix }}{{ .Values.observability.dashboard.label }}-alerting{{ .Values.k8s.names.configMaps.suffix }}
+data:
+  alerting.yaml: |
+    apiVersion: 1
+    {{- if include "observability.telegramAlerts" . }}
+    contactPoints:
+    - orgId: 1
+      name: Telegram
+      receivers:
+      - uid: platypod-telegram
+        type: telegram
+        settings: &telegram
+          bottoken: "$TG_TOKEN"
+          # Not from the environment: Grafana would read it as a number and
+          # refuse to start.
+          chatid: {{ .Values.uptimeKuma.telegram.chatId | toString | quote }}
+          parse_mode: None
+          disable_web_page_preview: true
+          message: |
+            {{ `{{ range .Alerts }}{{ if eq .Status "firing" }}🔴 {{ .Annotations.summary }}{{ else }}✅ {{ .Annotations.resolved }}{{ end }}
+            {{ end }}` }}
+    # A job that failed stays failed: "back to normal" would only mean that a day
+    # has passed, so this contact never says it.
+    - orgId: 1
+      name: Telegram (events)
+      receivers:
+      - uid: platypod-telegram-events
+        type: telegram
+        disableResolveMessage: true
+        settings: *telegram
+
+    groups:
+    - orgId: 1
+      name: platypod
+      folder: Alerts
+      interval: 5m
+      rules:
+      # The newest runs only: a failed Job object lingers for weeks. "Not there 24h
+      # ago" is trusted only if jobs were recorded at all 24h ago.
+      {{- include "observability.alertRule" (dict
+        "uid" "platypod-job-failed" "title" "Scheduled job failed" "receiver" "Telegram (events)"
+        "for" "5m" "op" "gt" "value" 0 "noData" "OK"
+        "summary" "Scheduled job failed: {{ $labels.k8s_job }}"
+        "expr" (printf `(max by (k8s_job) (k8s_job_failed_pods{%[1]s}) unless on (k8s_job) (k8s_job_successful_pods{%[1]s} > 0) unless on (k8s_job) (k8s_job_active_pods{%[1]s} > 0) unless on (k8s_job) max_over_time(k8s_job_failed_pods{%[1]s}[1h] offset 24h)) and on () (count(max_over_time(k8s_job_failed_pods{%[1]s}[1h] offset 24h)) > 0)` $jobs)
+      ) | nindent 6 }}
+      {{- include "observability.alertRule" (dict
+        "uid" "platypod-node-disk" "title" "Node disk filling up"
+        "for" "15m" "op" "gt" "value" $max
+        "summary" "Disk of {{ $labels.node }} is {{ printf \"%.0f\" $values.A.Value }}% full"
+        "resolved" "Disk of {{ $labels.node }} has room again"
+        "expr" "100 * max by (node) (k8s_node_filesystem_usage / k8s_node_filesystem_capacity)"
+      ) | nindent 6 }}
+      {{- include "observability.alertRule" (dict
+        "uid" "platypod-certificate" "title" "Certificate not renewed"
+        "for" "1h" "op" "lt" "value" $days
+        "summary" "Certificate for {{ $labels.cn }} expires in {{ printf \"%.0f\" $values.A.Value }} days and was not renewed"
+        "resolved" "Certificate for {{ $labels.cn }} was renewed"
+        "expr" "(max by (cn) (traefik_tls_certs_not_after) - time()) / 86400"
+      ) | nindent 6 }}
+      # Without data the other rules keep their last state; this one says so.
+      {{- include "observability.alertRule" (dict
+        "uid" "platypod-no-metrics" "title" "Metrics missing" "noData" "Alerting" "error" "Alerting"
+        "for" "15m" "op" "lt" "value" 1
+        "summary" "No metrics are arriving: the other Grafana alerts cannot work"
+        "resolved" "Metrics are arriving again"
+        "expr" "count(k8s_node_condition_ready)"
+      ) | nindent 6 }}
+      {{- if $snmp }}
+      # Synology MIB: disk 4-5 = failed, RAID 11-12 = degraded/crashed (not the
+      # routine checks and scrubs), the rest 2 = failed. diskID is hex text.
+      {{- include "observability.alertRule" (dict
+        "uid" "platypod-nas-health" "title" "NAS problem"
+        "for" "15m" "op" "gt" "value" 0
+        "summary" "NAS problem: {{ $labels.part }}"
+        "resolved" "NAS {{ $labels.part }} is healthy again"
+        "expr" `max by (part) (label_replace(label_replace(label_replace(diskStatus >= bool 4, "part", "disk $1", "diskID", "(.+)"), "part", "disk $1", "diskID", "0x4469736B203([0-9])"), "part", "M.2 drive $1", "diskID", "0x4D2E32204472697665203([0-9])") or label_replace((raidStatus == bool 11) + (raidStatus == bool 12), "part", "$1", "raidName", "(.+)") or label_replace({__name__=~"systemStatus|powerStatus|systemFanStatus|cpuFanStatus"}, "part", "$1", "__name__", "(.+)") == bool 2)`
+      ) | nindent 6 }}
+      # 0 when only the NAS is silent; nothing at all is "Metrics missing" above.
+      {{- include "observability.alertRule" (dict
+        "uid" "platypod-nas-silent" "title" "NAS not reporting"
+        "for" "15m" "op" "lt" "value" 1
+        "summary" "The NAS stopped reporting its health and disk space"
+        "resolved" "The NAS is reporting again"
+        "expr" "count(raidStatus) or 0 * count(k8s_node_condition_ready)"
+      ) | nindent 6 }}
+      {{- include "observability.alertRule" (dict
+        "uid" "platypod-nas-full" "title" "NAS filling up"
+        "for" "15m" "op" "gt" "value" $max
+        "summary" "NAS {{ $labels.hrStorageDescr }} is {{ printf \"%.0f\" $values.A.Value }}% full"
+        "resolved" "NAS {{ $labels.hrStorageDescr }} has room again"
+        "expr" `100 * max by (hrStorageDescr) (hrStorageUsed{hrStorageDescr=~"/volume[0-9]+"} / hrStorageSize)`
+      ) | nindent 6 }}
+      {{- end }}
+    {{- if not $snmp }}
+    deleteRules:
+    - { orgId: 1, uid: platypod-nas-health }
+    - { orgId: 1, uid: platypod-nas-silent }
+    - { orgId: 1, uid: platypod-nas-full }
+    {{- end }}
+    {{- else }}
+    deleteRules:
+    {{- range list "job-failed" "node-disk" "certificate" "no-metrics" "nas-health" "nas-silent" "nas-full" }}
+    - { orgId: 1, uid: platypod-{{ . }} }
+    {{- end }}
+    deleteContactPoints:
+    - { orgId: 1, uid: platypod-telegram }
+    - { orgId: 1, uid: platypod-telegram-events }
+    {{- end }}
+{{- end }}

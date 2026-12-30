@@ -113,3 +113,49 @@ tolerations:
   value: observability
   effect: NoSchedule
 {{- end }}
+
+{{/* Non-empty when the Telegram bot is configured; its Secret comes with Uptime-Kuma. */}}
+{{- define "observability.telegramAlerts" -}}
+{{- if and .Values.uptimeKuma.enable .Values.uptimeKuma.telegram.botToken .Values.uptimeKuma.telegram.chatId }}true{{ end }}
+{{- end }}
+
+{{/*
+One Grafana alert rule: run `expr`, compare each result with `value`.
+noData / error: state when the query finds nothing / fails (default: unchanged).
+Grafana expands $VAR in contact points, but not in queries or annotations.
+*/}}
+{{- define "observability.alertRule" -}}
+- uid: {{ .uid }}
+  title: {{ .title }}
+  condition: B
+  for: {{ .for }}
+  noDataState: {{ .noData | default "KeepLast" }}
+  execErrState: {{ .error | default "KeepLast" }}
+  annotations:
+    summary: {{ .summary | quote }}
+    {{- with .resolved }}
+    resolved: {{ . | quote }}
+    {{- end }}
+  notification_settings:
+    receiver: {{ .receiver | default "Telegram" }}
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 24h
+  data:
+  - refId: A
+    datasourceUid: metrics
+    relativeTimeRange: { from: 600, to: 0 }
+    model:
+      refId: A
+      instant: true
+      range: false
+      expr: {{ .expr | quote }}
+  - refId: B
+    datasourceUid: __expr__
+    model:
+      refId: B
+      type: threshold
+      expression: A
+      conditions:
+      - evaluator: { type: {{ .op }}, params: [{{ .value }}] }
+{{- end }}
