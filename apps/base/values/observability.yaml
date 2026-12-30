@@ -445,5 +445,3 @@ uptimeKuma:
     - { name: "RomM",         url: "http://rommapp:8080",        enable: "{{ .Values.rommapp.enable }}" }
     - { name: "PokeClicker",  url: "http://pokeclicker:3000",    enable: "{{ .Values.pokeclicker.enable }}" }
     - { name: "Unbegotten",   url: "http://unbegotten:80",       enable: "{{ .Values.unbegotten.enable }}" }
-    # Old name of Unbegotten: this deletes the leftover monitor. Drop once on prod.
-    - { name: "Sphaze", enable: "false" }
