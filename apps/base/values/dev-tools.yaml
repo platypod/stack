@@ -118,7 +118,7 @@ itTools:
     limits:
       memory: 64Mi
 miam:
-  image: ghcr.io/platypod/miam:v0.3.0 # {"$imagepolicy": "flux-system:miam"}
+  image: ghcr.io/platypod/miam:v0.4.0 # {"$imagepolicy": "flux-system:miam"}
   # Photos, in a folder of their own.
   pvc: "{{ .Values.storage.defaultVolumes.apps }}"
   # Secrets have no default here: set them in platypod-sops.
