@@ -17,3 +17,6 @@ homepage:
       memory: 128Mi
     limits:
       memory: 256Mi
+  # Extra tile groups appended to services.yaml (Homepage's own format), for
+  # services deployed from outside this repo. Every logged-in user sees them.
+  extraServices: []

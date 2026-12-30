@@ -345,6 +345,13 @@ data:
           description: Media transcoding and normalization pipeline.
 {{- end }}
 {{- end }}
+{{- /*
+  Extra tile groups from values, for services whose chart lives outside this
+  repo. Same shape as Homepage's services.yaml; templated strings are rendered.
+*/}}
+{{- with .Values.homepage.extraServices }}
+{{ tpl (toYaml .) $ | indent 4 }}
+{{- end }}
   widgets.yaml: |
     # https://gethomepage.dev/widgets/info/resources/
     - resources:
