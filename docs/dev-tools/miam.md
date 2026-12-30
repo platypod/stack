@@ -15,6 +15,8 @@ Source and docs: [platypod/miam](https://github.com/platypod/miam).
 - **Auth:** two layers. Authelia lets in `miam_user` and `admins`; Miam then signs the
   person in through OIDC. To give someone access, add them to `miam_user` in LLDAP.
   They join a household with an invitation from inside the app.
+  Exception: the vote page (`/vote`, `/api/vote/open`, `/api/vote/cast`, `/assets/`, `/icon.svg`)
+  bypasses Authelia, so that guests can answer a vote link. The link opens that vote only.
 
 ## Credentials
 

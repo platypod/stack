@@ -314,6 +314,17 @@ authelia:
       resources:
       - '^/site\.webmanifest$'
 
+    # Miam's votes are open to people without an account: the link holds the secret and opens
+    # one vote. Only these paths; the rest of Miam stays behind Authelia.
+    - policy: bypass
+      domain:
+      - "{{ .Values.k8s.names.urls.prefix }}{{ .Values.miam.label }}{{ .Values.k8s.names.urls.suffix }}.{{ .Values.traefik.domain }}"
+      resources:
+      - '^/vote$'
+      - '^/api/vote/(open|cast)$'
+      - '^/assets/[A-Za-z0-9._-]+$'
+      - '^/icon\.svg$'
+
     - policy: one_factor
       domain:
       - "{{ .Values.k8s.names.urls.prefix }}{{ .Values.homepage.label }}{{ .Values.k8s.names.urls.suffix }}.{{ .Values.traefik.domain }}"
