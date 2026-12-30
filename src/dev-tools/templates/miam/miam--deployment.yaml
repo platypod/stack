@@ -40,10 +40,11 @@ spec:
       initContainers:
       - name: wait-for-db
         image: {{ $m.database.image }}
+        # -U is required: user 1000 has no name in this image, and pg_isready stops there.
         command:
         - /bin/sh
         - -c
-        - until pg_isready -h {{ .Values.k8s.names.services.prefix }}{{ tpl $m.database.label . }}{{ .Values.k8s.names.services.suffix }} -p {{ $m.database.ports.pgsql.targetPort }}; do sleep 2; done
+        - until pg_isready -h {{ .Values.k8s.names.services.prefix }}{{ tpl $m.database.label . }}{{ .Values.k8s.names.services.suffix }} -p {{ $m.database.ports.pgsql.targetPort }} -U miam; do sleep 2; done
         resources:
           requests:
             cpu: 10m
