@@ -75,7 +75,7 @@ finance:
       nfs:
         # Only for source.type: nfs. Defaults to the stack's NFS server (platypod-sops).
         server: "{{ .Values.storage.nfs.default.server }}"
-        share: /volume1/homes/pittinic/bulletins-de-salaire
+        share: /volume1/payslips
     # Bank statements (Crédit Agricole CSV exports) + the private accounts.yaml / rules.yaml /
     # overrides.csv, mirrored to <apps>/finance/bank-statements (`make sync-bank` in
     # finance-pipelines). Weekly; a no-op unless a new file showed up. Off until the prod go-ahead.

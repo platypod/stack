@@ -844,7 +844,7 @@
           "mode": "multi"
         }
       },
-      "description": "The total employer cost is not printed on payslips after 2025-10; its year-to-date and rolling views stay empty for the affected windows."
+      "description": "The total employer cost is not printed on newer payslips; its year-to-date and rolling views stay empty for the affected windows."
     },
     {
       "id": 13,

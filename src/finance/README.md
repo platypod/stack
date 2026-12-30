@@ -26,11 +26,11 @@ events are stored in `ops.openlineage_event` (no backend yet).
 
 ## Enabling
 
-**State on prod (2026-10-03): enabled and run once** (heartbeat + all 79 payslips; 2243 data points published
-for owner `pittinic`). The settings live in `platypod-sops` `clusters/prd/secrets.enc.yaml`:
+The state of a given installation (people, data, who sees what) is kept in the private repo:
+`platypod-sops/docs/finance.md`. The settings live in `platypod-sops` `clusters/<env>/secrets.enc.yaml`:
 `finance.enable`, the four database passwords, `finance.database.storage.pvc: finance-db`,
 `finance.publish.owner`, `finance.pipelines.payslips.enable`, and a `finance-db` entry in
-`storage.localDb.volumes` (node `mini4-w1`). Local: off (the overlay forces `finance.publish.enable: false`).
+`storage.localDb.volumes`. Local: off (the overlay forces `finance.publish.enable: false`).
 
 To enable elsewhere:
 
@@ -39,7 +39,7 @@ To enable elsewhere:
 2. **Credentials**: the four `finance.database.credentials.*.password` in `platypod-sops`. A placeholder fails the render.
    Roles are created once, on first init of an empty data dir (changing a password later needs `ALTER ROLE`).
 3. **Database volume (prod)**: a node-pinned local volume in `storage.localDb.volumes` (e.g.
-   `- {name: finance-db, node: mini4-w1}`) and `finance.database.storage.pvc: finance-db`. The default (`apps`) is
+   `- {name: finance-db, node: <node>}`) and `finance.database.storage.pvc: finance-db`. The default (`apps`) is
    NFS on prod: unsafe for Postgres and unsnapshotted.
 4. **Module**: `finance.enable: true`; `finance.publish.owner: <login>` (see *Access model*).
 5. **Payslips**: `finance.pipelines.payslips.enable: true`. The Synology exports `homes` only to the laptops, not to the
@@ -59,9 +59,6 @@ To enable elsewhere:
    `gold` only), provisioned when `finance.enable` and `finance.publish.enable` are both true. **That datasource is not scoped
    per user** (no shim in front of Postgres, and Grafana OSS has no datasource permissions): anyone who can log in to the
    shared Grafana can query all finance rows. Keep Grafana access to people who may see everything.
-
-**Backup TODO**: the nightly `pg_dump` is not encrypted yet; bank data makes that worth doing (e.g. `age` to a public key kept
-in platypod-sops) before the dumps leave the NFS share.
 
 ## Pitfalls
 
@@ -89,20 +86,20 @@ Postgres gold ──pp run payslips──▶ finance.* gauges (owner=<login>, hi
 ```
 
 What a user sees: `X-Owner` = `^(<login>|_shared)$` for non-admins, `.+` for members of `admins`.
-So **pittinic sees pittinic's payslips, a non-admin (e.g. laureusson) sees nothing, and every
-`admins` member sees all owners**. If "only pittinic" must hold, only pittinic may be in `admins`
+So **the owner sees their own payslips, another non-admin sees nothing, and every `admins`
+member sees all owners**. If "only the owner" must hold, only the owner may be in `admins`
 (an `owner=_admin` sentinel would not help: admins see it too).
 
 Verified locally with the *rendered* chart configs, real images (Mimir 3.1.0, collector 0.154.0,
-prom-label-proxy 0.13.0, Grafana 13.0.2) and the real payslip archive (2241 data points):
-- the publisher's historical (2020→2026) samples are accepted by the finance tenant, and 7-year
+prom-label-proxy 0.13.0, Grafana 13.0.2) and a multi-year payslip archive:
+- the publisher's historical (years-old) samples are accepted by the finance tenant, and 7-year
   range queries work; the other tenants are untouched and nothing finance-related leaks into the
   `anonymous` tenant;
 - the gateway stores `finance.*` series that have a concrete owner and **drops** those with no
   owner, `_shared`, `_admin` or an empty one (a missing owner would otherwise default to `_shared`,
   i.e. visible to everyone);
-- through the label proxy: `X-Owner` for pittinic → series; for another user → none, even when the
-  query names `owner="pittinic"` explicitly, and the label/series APIs are scoped too; admin regex → all;
+- through the label proxy: `X-Owner` for the owner → series; for another user → none, even when the
+  query names that `owner` explicitly, and the label/series APIs are scoped too; admin regex → all;
 - the dashboard (`observability/files/dashboards/finance/payslips.json`, PromQL) renders every
   panel in Grafana 13.0.2 through that chain; switching the caller to another user empties it.
 
@@ -112,7 +109,7 @@ differs by its tenant header. First login on an environment is the acceptance te
 checked that the Grafana username equals `finance.publish.owner`.
 
 Things that bit during the build (all handled in the chart):
-- **Mimir's global 1 y retention and out-of-order window** would reject/delete 2020 payslips, so the
+- **Mimir's global 1 y retention and out-of-order window** would reject/delete old payslips, so the
   tenant gets per-tenant overrides via a new `runtime.yaml` (`out_of_order_time_window`,
   `query_ingesters_within` = 20 y, `compactor_blocks_retention_period` = 0s).
 - **429 `too_many_outstanding_requests`** on a 7-year dashboard: each panel query is split into ~2500
@@ -143,7 +140,7 @@ year to date, rolling 12 months), plus the printed withholding rate, the two rat
 dashboard's **View** switch picks the prefix; ratios and the effective tax rate are computed in the query from the
 selected view. Zero amounts are published too (a carried-forward series would otherwise show last month's value),
 and a year-to-date / rolling figure is absent, not wrong, when a month in its window has no printed figure (employer
-cost after 2025-10, a few scanned months' taxable net). The payslips CronJob sets `PAYSLIPS_REPARSE=1`, so a parser
+cost on newer payslips, a few scanned months' taxable net). The payslips CronJob sets `PAYSLIPS_REPARSE=1`, so a parser
 fix shipped in a new image corrects the already-ingested history on its next run.
 
 **Purge and republish** (a corrected historical value, or a wrong first publish). Verified locally;
@@ -157,7 +154,7 @@ rm -rf /storage/tsdb/finance /storage/blocks/finance
 ```
 
 Other tenants are untouched. Cost of the whole approach: the figures exist twice (Postgres is the
-source of truth, Mimir a derived copy), the tenant grows unbounded (negligible: ~2.2 k samples),
+source of truth, Mimir a derived copy), the tenant grows unbounded (negligible),
 and PromQL over monthly gauges is less natural than SQL (hence `last_over_time(x[45d])`
 carry-forward and `sum_over_time(x[$__range])` range totals).
 
@@ -188,8 +185,7 @@ kubectl exec <finance-db-pod> -- pg_restore --no-owner --exit-on-error -U financ
 #    (= `pp test`, every ODCS contract against the live database)
 ```
 
-**Not done:** encryption of dumps (deferred by choice; the dumps contain finance data in the
-clear on the NAS), off-box copy, automated restore test in CI.
+**Not done by this chart:** encryption of dumps, off-box copy, automated restore test in CI.
 
 ## Not done yet
 
