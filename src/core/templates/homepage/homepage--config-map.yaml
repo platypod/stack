@@ -1,3 +1,13 @@
+{{- /*
+  Tiles added through homepage.extraServices for one category, in Homepage's own
+  services.yaml format. Templated strings are rendered.
+*/ -}}
+{{- define "homepage.extraTiles" -}}
+{{- with get (default dict .root.Values.homepage.extraServices) .category }}
+{{ tpl (toYaml .) $.root | indent 6 }}
+{{- end }}
+{{- end -}}
+{{- $extra := default dict .Values.homepage.extraServices -}}
 apiVersion: v1
 kind: ConfigMap
 
@@ -50,7 +60,7 @@ data:
           href: https://api.invidious.io/
           description: YouTube without ads.
   services.yaml: |
-{{- if or .Values.jellyfin.enable .Values.jellyseerr.enable .Values.mediarvester.enable .Values.komga.enable .Values.kavita.enable .Values.deluge.enable .Values.qbittorrent.enable }}
+{{- if or (get $extra "Media-User") .Values.jellyfin.enable .Values.jellyseerr.enable .Values.mediarvester.enable .Values.komga.enable .Values.kavita.enable .Values.deluge.enable .Values.qbittorrent.enable }}
     - Media-User:
 {{- if .Values.jellyfin.enable }}
       - Jellyfin:
@@ -124,6 +134,7 @@ data:
             password: "{{ .Values.qbittorrent.credentials.password }}"
             enableLeechProgress: true
 {{- end }}
+{{- include "homepage.extraTiles" (dict "root" $ "category" "Media-User") }}
 {{- end }}
     - Infrastructure:
       - Traefik:
@@ -168,7 +179,8 @@ data:
             url: http://{{ .Values.uptimeKuma.label }}:{{ .Values.uptimeKuma.ports.http.targetPort }}
             slug: all
 {{- end }}
-{{- if or .Values.bookstack.enable .Values.wikijs.enable .Values.outline.enable .Values.itTools.enable .Values.cyberChef.enable .Values.dbeaver.enable .Values.whoami.enable .Values.vaultwarden.enable }}
+{{- include "homepage.extraTiles" (dict "root" $ "category" "Infrastructure") }}
+{{- if or (get $extra "Dev Tools") .Values.bookstack.enable .Values.wikijs.enable .Values.outline.enable .Values.itTools.enable .Values.cyberChef.enable .Values.dbeaver.enable .Values.whoami.enable .Values.vaultwarden.enable }}
     - Dev Tools:
 {{- if .Values.bookstack.enable }}
       - Bookstack:
@@ -218,8 +230,9 @@ data:
           href: https://{{ tpl .Values.vaultwarden.host . }}
           description: Self-hosted Bitwarden-compatible password manager.
 {{- end }}
+{{- include "homepage.extraTiles" (dict "root" $ "category" "Dev Tools") }}
 {{- end }}
-{{- if or .Values.rommapp.enable .Values.pokeclicker.enable .Values.unbegotten.enable }}
+{{- if or (get $extra "Games") .Values.rommapp.enable .Values.pokeclicker.enable .Values.unbegotten.enable }}
     - Games:
 {{- if .Values.rommapp.enable }}
       - RommApp:
@@ -239,8 +252,9 @@ data:
           href: https://{{ tpl .Values.unbegotten.host . }}
           description: 3D maze wrapped onto the inside of a sphere.
 {{- end }}
+{{- include "homepage.extraTiles" (dict "root" $ "category" "Games") }}
 {{- end }}
-{{- if or .Values.prowlarr.enable .Values.transmission.enable .Values.suwayomi.enable .Values.radarr.enable .Values.sonarr.enable .Values.readarr.enable .Values.shelfmark.enable .Values.bazarr.enable .Values.flaresolverr.enable .Values.reclaimerr.enable .Values.sabnzbd.enable .Values.tdarr.enable }}
+{{- if or (get $extra "Media-Maintainer") .Values.prowlarr.enable .Values.transmission.enable .Values.suwayomi.enable .Values.radarr.enable .Values.sonarr.enable .Values.readarr.enable .Values.shelfmark.enable .Values.bazarr.enable .Values.flaresolverr.enable .Values.reclaimerr.enable .Values.sabnzbd.enable .Values.tdarr.enable }}
     - Media-Maintainer:
 {{- if .Values.prowlarr.enable }}
       - Prowlarr:
@@ -344,13 +358,13 @@ data:
           href: https://{{ tpl .Values.tdarr.host . }}
           description: Media transcoding and normalization pipeline.
 {{- end }}
+{{- include "homepage.extraTiles" (dict "root" $ "category" "Media-Maintainer") }}
 {{- end }}
-{{- /*
-  Extra tile groups from values, for services whose chart lives outside this
-  repo. Same shape as Homepage's services.yaml; templated strings are rendered.
-*/}}
-{{- with .Values.homepage.extraServices }}
-{{ tpl (toYaml .) $ | indent 4 }}
+{{- range $category, $tiles := omit $extra "Media-User" "Infrastructure" "Dev Tools" "Games" "Media-Maintainer" }}
+{{- if $tiles }}
+    - {{ $category }}:
+{{- include "homepage.extraTiles" (dict "root" $ "category" $category) }}
+{{- end }}
 {{- end }}
   widgets.yaml: |
     # https://gethomepage.dev/widgets/info/resources/

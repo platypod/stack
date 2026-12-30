@@ -17,6 +17,12 @@ homepage:
       memory: 128Mi
     limits:
       memory: 256Mi
-  # Extra tile groups appended to services.yaml (Homepage's own format), for
-  # services deployed from outside this repo. Every logged-in user sees them.
-  extraServices: []
+  # Your own tiles, by category: each list (Homepage's services.yaml format) is
+  # appended to that category, and an unknown category is created. Useful from
+  # platypod-sops for anything not in this repo. Every logged-in user sees them.
+  #   extraServices:
+  #     Dev Tools:
+  #       - My tool:
+  #           icon: mdi-wrench
+  #           href: "https://my-tool.{{ .Values.traefik.domain }}"
+  extraServices: {}
