@@ -47,7 +47,6 @@ bookstack:
       memory: 256Mi
     limits:
       memory: 512Mi
-
 cyberChef:
   image: ghcr.io/platypod/cyber-chef:v11.0.0 # {"$imagepolicy": "flux-system:cyber-chef"}
   ports:
@@ -61,7 +60,6 @@ cyberChef:
       memory: 32Mi
     limits:
       memory: 64Mi
-
 dbeaver:
   # CloudBeaver uses its embedded management database (persisted on the apps PVC);
   # it is intentionally NOT backed by the shared PostgreSQL — see the deployment
@@ -86,7 +84,6 @@ dbeaver:
       memory: 384Mi
     limits:
       memory: 768Mi
-
 headroom:
   # https://github.com/headroomlabs-ai/headroom — LLM context-compression proxy.
   # Runs in "proxy mode" only (headroom proxy --host 0.0.0.0 --port 8787, the
@@ -107,7 +104,6 @@ headroom:
       memory: 256Mi
     limits:
       memory: 1Gi
-
 itTools:
   image: corentinth/it-tools:2024.10.22-7ca5933
   ports:
@@ -121,9 +117,8 @@ itTools:
       memory: 32Mi
     limits:
       memory: 64Mi
-
 miam:
-  image: ghcr.io/platypod/miam:v0.1.2 # {"$imagepolicy": "flux-system:miam"}
+  image: ghcr.io/platypod/miam:v0.2.0 # {"$imagepolicy": "flux-system:miam"}
   # Secrets have no default here: set them in platypod-sops.
   secretKey: ""
   oidc:
@@ -170,7 +165,6 @@ miam:
     retentionDays: 14
     image: "{{ .Values.miam.database.image }}"
     pvc: "{{ .Values.storage.defaultVolumes.apps }}"
-
 outline:
   image: outlinewiki/outline:1.9.2
   secretKey: 60aa61ff577303bd4ec1043e3d684337c520cd9894553a22c507f0f308f699e2
@@ -317,7 +311,6 @@ outline:
       memory: 448Mi
     limits:
       memory: 768Mi
-
 whoami:
   image: traefik/whoami:v1.12.0
   ports:
@@ -331,7 +324,6 @@ whoami:
       memory: 16Mi
     limits:
       memory: 32Mi
-
 wikijs:
   image: ghcr.io/requarks/wiki:2.5.314
   database:
