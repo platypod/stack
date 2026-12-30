@@ -32,9 +32,36 @@ passwords are set when the database is first created: changing them later also n
 
 ## Backup and restore
 
-`miam-db-dump` writes a checked dump every night at 03:35 to
-`_db-backups/miam-logical/` on the NFS `apps` share, kept 14 days. To restore, stop the
-app, then as the owner role run `pg_restore --clean --if-exists --no-owner -d miam <file>`.
-Photos are not in the dump. They are plain files in `miam/photos/` on the same share, so
-that share's own backup covers them, or nothing does.
-The `miam_app` role is not in the dump; the init script creates it on a new database.
+`miam-db-dump` writes a checked dump every night at 03:35 to `_db-backups/miam-logical/` on
+the NFS `apps` share, readable by root only, kept 14 days. **Photos are not in it.** They are
+plain files in `miam/photos/` on the same share: only a backup of the NAS itself saves both
+from losing the NAS.
+
+Restore tried on 2026-12-30: this dump into a throwaway pod gave the same content and
+structure as the live database, and the app started on it.
+
+**Never `pg_restore --clean` over the current database.** With a dump older than the last
+upgrade, the newer tables stay and Miam no longer starts. Restore beside it, then swap:
+
+```bash
+alias kp='kubectl --context admin@platypod-prod -n prd-platypod'
+# 1. A pod that sees the dumps (delete it at the end). Pick a file.
+kp create job miam-restore --from=cronjob/miam-db-dump --dry-run=client -o json \
+  | jq '.spec.template.spec.containers[0].command = ["sleep", "3600"]' | kp apply -f -
+kp exec job/miam-restore -- ls -l /backup/_db-backups/miam-logical
+# 2. Into a new database. If this fails, nothing has changed.
+kp exec job/miam-restore -- bash -c 'set -e; export PGUSER=$POSTGRES_USER PGPASSWORD=$POSTGRES_PASSWORD
+  createdb -T template0 miam_restored
+  pg_restore --exit-on-error --single-transaction --no-owner -d miam_restored \
+    /backup/_db-backups/miam-logical/FILE.dump
+  psql -d miam_restored -c "DELETE FROM session"'
+# 3. Swap. Flux may start the app again at its next run: do this in one go.
+kp scale deploy/miam --replicas=0
+kp exec deploy/miam-db -- psql -U miam -d postgres -v ON_ERROR_STOP=1 \
+  -c 'ALTER DATABASE miam RENAME TO miam_before' -c 'ALTER DATABASE miam_restored RENAME TO miam'
+kp scale deploy/miam --replicas=1
+kp delete job miam-restore
+```
+
+Everyone signs in again. Once checked: `dropdb -U miam miam_before` in the database pod.
+The `miam_app` role is not in the dump; on a new volume the init script creates it.
