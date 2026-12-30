@@ -14,6 +14,12 @@ observability:
 
   dashboard:
     image: grafana/grafana-oss:13.0.2
+    # Dashboards shipped by charts outside this repo: Grafana folder -> names of
+    # ConfigMaps (same namespace) whose keys are <dashboard>.json. An existing
+    # folder is reused, any other name creates one.
+    #   extraDashboards:
+    #     Platform: [my-tool-dashboards]
+    extraDashboards: {}
     resources:
       requests:
         cpu: 100m

@@ -98,6 +98,17 @@ data:
       options:
         path: /var/lib/grafana/dashboards/finance
     {{- end }}
+    {{- range $folder, $configMaps := .Values.observability.dashboard.extraDashboards }}
+    {{- range $configMaps }}
+    - name: {{ printf "extra-%s" . | quote }}
+      orgId: 1
+      folder: {{ $folder | quote }}
+      type: file
+      allowUiUpdates: false
+      options:
+        path: /var/lib/grafana/dashboards/extra/{{ . }}
+    {{- end }}
+    {{- end }}
 
   datasources.yaml: |
     apiVersion: 1

@@ -12,6 +12,10 @@ Dashboards + Explore. Login via Authelia **OIDC** (`generic_oauth`).
   (`files/dashboards/*.json`), `Media`, and **`Claude`**
   (`files/dashboards/claude/*.json`, own configmap + provider). Each is a whole-dir
   mount; add a JSON file and it ships.
+- **Dashboards from outside this repo:** `observability.dashboard.extraDashboards` maps a
+  folder to ConfigMap names (keys are `<dashboard>.json`). Each gets its own provider, and
+  providers naming the same folder share it. The mounts are optional, so Grafana starts
+  without them.
 - `checksum/config` + `checksum/dashboards` annotations restart Grafana on changes.
 
 ## Gotchas

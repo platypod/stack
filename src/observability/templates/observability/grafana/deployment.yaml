@@ -99,6 +99,13 @@ spec:
         - name: dashboards-finance
           mountPath: /var/lib/grafana/dashboards/finance
         {{- end }}
+        {{- range $folder, $configMaps := .Values.observability.dashboard.extraDashboards }}
+        {{- range $configMaps }}
+        - name: extra-{{ . }}
+          mountPath: /var/lib/grafana/dashboards/extra/{{ . }}
+          readOnly: true
+        {{- end }}
+        {{- end }}
         - mountPath: /var/lib/grafana
           name: {{ $appVolume }}
           subPath: grafana/data
@@ -163,5 +170,15 @@ spec:
       - name: dashboards-finance
         configMap:
           name: {{ .Values.k8s.names.configMaps.prefix }}{{ .Values.observability.dashboard.label }}-dashboards-finance{{ .Values.k8s.names.configMaps.suffix }}
+      {{- end }}
+      {{- range $folder, $configMaps := .Values.observability.dashboard.extraDashboards }}
+      {{- range $configMaps }}
+      - name: extra-{{ . }}
+        configMap:
+          name: {{ . }}
+          # Shipped by another release, possibly later: Grafana must start without
+          # it. Once it exists the kubelet fills the mount and Grafana picks it up.
+          optional: true
+      {{- end }}
       {{- end }}
 {{- end }}
