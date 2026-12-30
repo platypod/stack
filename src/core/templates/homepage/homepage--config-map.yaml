@@ -33,6 +33,10 @@ data:
         style: row
         columns: 4
         icon: mdi-tools
+      Home:
+        style: row
+        columns: 2
+        icon: mdi-home
       Games:
         style: row
         columns: 2
@@ -232,6 +236,16 @@ data:
 {{- end }}
 {{- include "homepage.extraTiles" (dict "root" $ "category" "Dev Tools") }}
 {{- end }}
+{{- if or (get $extra "Home") .Values.miam.enable }}
+    - Home:
+{{- if .Values.miam.enable }}
+      - Miam:
+          icon: mdi-silverware-fork-knife
+          href: https://{{ tpl .Values.miam.host . }}
+          description: What to eat, at home or outside.
+{{- end }}
+{{- include "homepage.extraTiles" (dict "root" $ "category" "Home") }}
+{{- end }}
 {{- if or (get $extra "Games") .Values.rommapp.enable .Values.pokeclicker.enable .Values.unbegotten.enable }}
     - Games:
 {{- if .Values.rommapp.enable }}
@@ -360,7 +374,7 @@ data:
 {{- end }}
 {{- include "homepage.extraTiles" (dict "root" $ "category" "Media-Maintainer") }}
 {{- end }}
-{{- range $category, $tiles := omit $extra "Media-User" "Infrastructure" "Dev Tools" "Games" "Media-Maintainer" }}
+{{- range $category, $tiles := omit $extra "Media-User" "Infrastructure" "Dev Tools" "Home" "Games" "Media-Maintainer" }}
 {{- if $tiles }}
     - {{ $category }}:
 {{- include "homepage.extraTiles" (dict "root" $ "category" $category) }}

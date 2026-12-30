@@ -1,0 +1,15 @@
+{{- if .Values.miam.enable }}
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: {{ .Values.k8s.names.services.prefix }}{{ .Values.miam.label }}{{ .Values.k8s.names.services.suffix }}
+
+spec:
+  selector:
+    app: {{ .Values.k8s.names.pods.prefix }}{{ .Values.miam.label }}{{ .Values.k8s.names.pods.suffix }}
+  ports:
+  - name: {{ .Values.miam.ports.http.name }}
+    port: {{ .Values.miam.ports.http.targetPort }}
+    targetPort: {{ .Values.miam.ports.http.targetPort }}
+{{- end }}

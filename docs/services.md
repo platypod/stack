@@ -24,6 +24,7 @@ refers to the model described in [authentication.md](authentication.md).
 | BookStack | Wiki / docs | **OIDC** |
 | Wiki.js | Wiki | **OIDC** |
 | Outline | Team knowledge base | **OIDC** |
+| [Miam](dev-tools/miam.md) | What to eat, at home or outside | forwardauth (`miam_user`) + **OIDC**; prod only |
 | CloudBeaver (dbeaver) | DB web client | own login (`dev_user`); pinned 24.3.5 |
 | IT-Tools | Dev utilities | bypass |
 | CyberChef | Data-format swiss-army knife | bypass |

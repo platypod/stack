@@ -1,0 +1,91 @@
+{{- if .Values.miam.enable }}
+{{- $m := .Values.miam }}
+{{- $pod := print .Values.k8s.names.pods.prefix $m.label .Values.k8s.names.pods.suffix }}
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: {{ $pod }}
+  labels:
+    app: {{ $pod }}
+
+spec:
+  # One process only: the sign-in rate limit lives in memory, and migrations
+  # run at startup.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ $pod }}
+  template:
+    metadata:
+      labels:
+        app: {{ $pod }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/miam/miam--secret.yaml") . | sha256sum }}
+    spec:
+      {{- include "miam.placement" . | nindent 6 }}
+      {{- if .Values.traefik.loadBalancerIP }}
+      hostAliases:
+      - ip: {{ .Values.traefik.loadBalancerIP }}
+        hostnames:
+        - {{ tpl .Values.authelia.host . }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      initContainers:
+      - name: wait-for-db
+        image: {{ $m.database.image }}
+        command:
+        - /bin/sh
+        - -c
+        - until pg_isready -h {{ .Values.k8s.names.services.prefix }}{{ tpl $m.database.label . }}{{ .Values.k8s.names.services.suffix }} -p {{ $m.database.ports.pgsql.targetPort }}; do sleep 2; done
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 64Mi
+      containers:
+      - name: {{ .Values.k8s.names.containers.prefix }}{{ $m.label }}{{ .Values.k8s.names.containers.suffix }}
+        image: {{ $m.image }}
+        resources:
+          {{- toYaml $m.resources | nindent 10 }}
+        ports:
+        - name: {{ $m.ports.http.name }}
+          containerPort: {{ $m.ports.http.targetPort }}
+        envFrom:
+        - secretRef:
+            name: {{ $m.label }}-env
+        env:
+        - name: PUBLIC_URL
+          value: "https://{{ tpl $m.host . }}{{ .Values.k8s.names.urls.port }}"
+        - name: OIDC_ISSUER
+          value: "https://{{ tpl .Values.authelia.host . }}{{ .Values.k8s.names.urls.port }}"
+        - name: OIDC_CLIENT_ID
+          value: "{{ $m.oidc.clientId }}"
+        - name: OIDC_NAME
+          value: "{{ $m.oidc.displayName }}"
+        - name: OIDC_ADMIN_GROUP
+          value: "{{ $m.oidc.adminGroup }}"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: {{ $m.ports.http.targetPort }}
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: {{ $m.ports.http.targetPort }}
+          initialDelaySeconds: 30
+          periodSeconds: 30
+          failureThreshold: 5
+{{- end }}

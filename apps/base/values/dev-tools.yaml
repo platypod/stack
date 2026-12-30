@@ -122,6 +122,55 @@ itTools:
     limits:
       memory: 64Mi
 
+miam:
+  image: ghcr.io/platypod/miam:v0.1.2 # {"$imagepolicy": "flux-system:miam"}
+  # Secrets have no default here: set them in platypod-sops.
+  secretKey: ""
+  oidc:
+    clientId: miam
+    clientSecret:
+      plain: ""
+      hashed: ""
+    displayName: Authelia
+    # Members administer accounts in Miam. They see nothing of other households.
+    adminGroup: admins
+  ports:
+    http:
+      name: http
+      targetPort: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 384Mi
+  database:
+    image: postgres:17
+    name: miam
+    label: "{{ .Values.miam.label }}-db"
+    # Prod uses its own local volume (storage.localDb.volumes in platypod-sops).
+    pvc: "{{ .Values.storage.defaultVolumes.apps }}"
+    ownerPassword: ""
+    appPassword: ""
+    ports:
+      pgsql:
+        name: pgsql
+        targetPort: 5432
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        memory: 384Mi
+  # Consistent nightly dump, checked before it is kept. The localDb tar of the
+  # running data directory is only a fallback.
+  backup:
+    enable: true
+    schedule: "35 3 * * *"
+    retentionDays: 14
+    image: "{{ .Values.miam.database.image }}"
+    pvc: "{{ .Values.storage.defaultVolumes.apps }}"
+
 outline:
   image: outlinewiki/outline:1.9.2
   secretKey: 60aa61ff577303bd4ec1043e3d684337c520cd9894553a22c507f0f308f699e2

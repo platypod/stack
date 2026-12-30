@@ -1,0 +1,72 @@
+{{- if .Values.miam.enable }}
+{{- $d := .Values.miam.database }}
+{{- $pod := print .Values.k8s.names.pods.prefix (tpl $d.label .) .Values.k8s.names.pods.suffix }}
+
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: {{ tpl $d.label . }}-init
+
+data:
+  # Runs once, on an empty data directory. The app's role owns nothing, so
+  # PostgreSQL applies household separation (row-level security) to it.
+  # Same script as miam/scripts/create-app-role.sh.
+  create-app-role.sh: |
+    #!/bin/sh
+    set -eu
+    psql -v ON_ERROR_STOP=1 -v password="$APP_PASSWORD" --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'SQL'
+    CREATE ROLE miam_app LOGIN PASSWORD :'password';
+    SQL
+---
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: {{ $pod }}
+  labels:
+    app: {{ $pod }}
+
+spec:
+  replicas: 1
+  # Two PostgreSQL servers must never open the same data directory.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ $pod }}
+  template:
+    metadata:
+      labels:
+        app: {{ $pod }}
+    spec:
+      {{- include "miam.placement" . | nindent 6 }}
+      containers:
+      - name: {{ .Values.k8s.names.containers.prefix }}{{ tpl $d.label . }}{{ .Values.k8s.names.containers.suffix }}
+        image: {{ $d.image }}
+        resources:
+          {{- toYaml $d.resources | nindent 10 }}
+        ports:
+        - name: {{ $d.ports.pgsql.name }}
+          containerPort: {{ $d.ports.pgsql.targetPort }}
+        envFrom:
+        - secretRef:
+            name: {{ .Values.miam.label }}-db-env
+        readinessProbe:
+          exec:
+            command: [pg_isready, -h, 127.0.0.1, -U, miam, -d, {{ $d.name }}]
+          periodSeconds: 10
+        volumeMounts:
+        - mountPath: /var/lib/postgresql/data
+          name: data
+          subPath: {{ tpl $d.label . }}
+        - mountPath: /docker-entrypoint-initdb.d
+          name: init
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: {{ tpl $d.pvc . }}
+      - name: init
+        configMap:
+          name: {{ tpl $d.label . }}-init
+{{- end }}

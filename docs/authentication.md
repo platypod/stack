@@ -35,6 +35,7 @@ bootstrap admin). Each has an Authelia OIDC client registered.
 | BookStack | dev-tools | OIDC login |
 | Wiki.js | dev-tools | OIDC strategy |
 | Outline | dev-tools | OIDC is the only login method |
+| Miam | dev-tools | OIDC with PKCE, claims read from userinfo; `admins` administer accounts in the app |
 | Vaultwarden | dev-tools | SSO via OIDC (`response_types: [code]`, offline_access) |
 | RomM | games | OIDC; account provisioning on first login |
 | Reclaimerr | media | OIDC |

@@ -415,6 +415,7 @@ uptimeKuma:
     - { name: "BookStack",    url: "http://bookstack:80",        enable: "{{ .Values.bookstack.enable }}" }
     - { name: "Wiki.js",      url: "http://wikijs:3000",         enable: "{{ .Values.wikijs.enable }}" }
     - { name: "Outline",      url: "http://outline:3000",        enable: "{{ .Values.outline.enable }}" }
+    - { name: "Miam",         url: "http://miam:8080/api/health", enable: "{{ .Values.miam.enable }}" }
     - { name: "Vaultwarden",  url: "http://vaultwarden:80/alive", enable: "{{ .Values.vaultwarden.enable }}" }
     - { name: "IT-Tools",     url: "http://it-tools:80",         enable: "{{ .Values.itTools.enable }}" }
     - { name: "CyberChef",    url: "http://cyber-chef:80",       enable: "{{ .Values.cyberChef.enable }}" }

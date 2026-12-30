@@ -1,0 +1,15 @@
+{{- if .Values.miam.enable }}
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: {{ .Values.k8s.names.services.prefix }}{{ tpl .Values.miam.database.label . }}{{ .Values.k8s.names.services.suffix }}
+
+spec:
+  selector:
+    app: {{ .Values.k8s.names.pods.prefix }}{{ tpl .Values.miam.database.label . }}{{ .Values.k8s.names.pods.suffix }}
+  ports:
+  - name: {{ .Values.miam.database.ports.pgsql.name }}
+    port: {{ .Values.miam.database.ports.pgsql.targetPort }}
+    targetPort: {{ .Values.miam.database.ports.pgsql.targetPort }}
+{{- end }}

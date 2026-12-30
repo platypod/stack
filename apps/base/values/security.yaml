@@ -603,6 +603,11 @@ security:
     uptimeKuma:    { roles: [user], categories: [dev] }   # 1.x: single admin account only, confirmed by stack/docs/observability/uptime-kuma.md
 
     # --- standalone (no category composite) ---
+    miam:
+      # The in-app administrator comes from the `admins` group
+      # (miam.oidc.adminGroup), so there is no miam_admin group.
+      roles: [user]
+      categories: []
     otel:
       roles: [writer]          # produces otel_writer, replacing otel-writers
       categories: []

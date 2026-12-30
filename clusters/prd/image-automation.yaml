@@ -63,6 +63,15 @@ spec:
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
+  name: miam
+  namespace: flux-system
+spec:
+  image: ghcr.io/platypod/miam
+  interval: 5m0s
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
   name: pokeclicker
   namespace: flux-system
 spec:
@@ -113,6 +122,21 @@ metadata:
 spec:
   imageRepositoryRef:
     name: mediarvester
+  policy:
+    semver:
+      range: ">=0.0.0"
+  filterTags:
+    pattern: '^v(?P<version>.*)$'
+    extract: '$version'
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: miam
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: miam
   policy:
     semver:
       range: ">=0.0.0"

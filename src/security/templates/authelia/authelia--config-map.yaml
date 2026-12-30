@@ -261,6 +261,26 @@ data:
           - 'email'
           token_endpoint_auth_method: 'client_secret_post'
           userinfo_signed_response_alg: 'none'
+        {{- if .Values.miam.enable }}
+        # Reads claims from the userinfo endpoint, so no claims_policy.
+        - authorization_policy: 'one_factor'
+          client_id: '{{ .Values.miam.oidc.clientId }}'
+          client_name: 'Miam'
+          client_secret: '{{ required "miam.oidc.clientSecret.hashed" .Values.miam.oidc.clientSecret.hashed }}'
+          consent_mode: implicit
+          public: false
+          require_pkce: true
+          pkce_challenge_method: 'S256'
+          redirect_uris:
+          - 'https://{{ tpl .Values.miam.host . }}{{ .Values.k8s.names.urls.port }}/api/auth/oidc/callback'
+          scopes:
+          - 'openid'
+          - 'profile'
+          - 'email'
+          - 'groups'
+          token_endpoint_auth_method: 'client_secret_basic'
+          userinfo_signed_response_alg: 'none'
+        {{- end }}
         jwks:
         - key: {{ $jwks.Key | quote }}
           #certificate_chain: {{ $jwks.Cert | quote }}

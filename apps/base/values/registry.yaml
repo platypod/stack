@@ -43,6 +43,12 @@ itTools:
   host: "{{ .Values.k8s.names.urls.prefix }}{{ .Values.itTools.label }}{{ .Values.k8s.names.urls.suffix }}.{{ .Values.traefik.domain }}"
   label: it-tools
 
+miam:
+  # Per environment, in platypod-sops: it needs credentials that have no default.
+  enable: false
+  host: "{{ .Values.k8s.names.urls.prefix }}{{ .Values.miam.label }}{{ .Values.k8s.names.urls.suffix }}.{{ .Values.traefik.domain }}"
+  label: miam
+
 outline:
   enable: true
   host: "{{ .Values.k8s.names.urls.prefix }}{{ .Values.outline.label }}{{ .Values.k8s.names.urls.suffix }}.{{ .Values.traefik.domain }}"
