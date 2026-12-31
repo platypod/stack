@@ -1,0 +1,1491 @@
+{
+  "uid": "finance-loans",
+  "title": "Finance - Loans",
+  "tags": [
+    "finance",
+    "loans"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-3y",
+    "to": "now+17y"
+  },
+  "description": "What is owed, repaid and still to come on each loan, and a simulator for extra payments. Postgres: gold.loan_schedule.",
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Where the loans stand today",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Still owed",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT replace(to_char(sum(principal + extra) FILTER (WHERE due_date > current_date), 'FM999G999G990'), ',', ' ') || ' €' FROM gold.loan_schedule WHERE loan IN ($loans)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "string",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": "Capital left to repay after the instalments due up to today."
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Repaid so far",
+      "gridPos": {
+        "x": 5,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT replace(to_char(coalesce(sum(principal + extra) FILTER (WHERE due_date <= current_date), 0), 'FM999G999G990'), ',', ' ') || ' €' FROM gold.loan_schedule WHERE loan IN ($loans)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "string",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": "Capital only: interest and insurance are not included."
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Interest paid",
+      "gridPos": {
+        "x": 10,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT replace(to_char(coalesce(sum(interest) FILTER (WHERE due_date <= current_date), 0), 'FM999G999G990'), ',', ' ') || ' €' FROM gold.loan_schedule WHERE loan IN ($loans)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "string",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": "Interest in the instalments due up to today."
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Interest to come",
+      "gridPos": {
+        "x": 14,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT replace(to_char(coalesce(sum(interest) FILTER (WHERE due_date > current_date), 0), 'FM999G999G990'), ',', ' ') || ' €' FROM gold.loan_schedule WHERE loan IN ($loans)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "string",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": "Interest still to pay if nothing changes."
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Everything repaid on",
+      "gridPos": {
+        "x": 19,
+        "y": 1,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(max(due_date), 'DD/MM/YYYY') FROM gold.loan_schedule WHERE loan IN ($loans)",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "string",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": "Last instalment of the last loan, at the current pace."
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Loan by loan",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 5
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT l.label AS \"Loan\", replace(to_char(l.principal, 'FM999G999G990'), ',', ' ') || ' €' AS \"Borrowed\", l.annual_rate AS \"Rate\", replace(to_char(max(s.instalment + s.insurance) FILTER (WHERE s.n = (SELECT min(z.n) FROM gold.loan_schedule z WHERE z.loan = s.loan AND z.due_date > current_date)), 'FM999G999G990D00'), ',', ' ') || ' €' AS \"Next payment\", replace(to_char(coalesce(sum(s.principal + s.extra) FILTER (WHERE s.due_date <= current_date), 0), 'FM999G999G990'), ',', ' ') || ' €' AS \"Repaid\", coalesce(sum(s.principal + s.extra) FILTER (WHERE s.due_date <= current_date), 0) / l.principal AS \"Progress\", replace(to_char(coalesce(sum(s.principal + s.extra) FILTER (WHERE s.due_date > current_date), 0), 'FM999G999G990'), ',', ' ') || ' €' AS \"Still owed\", replace(to_char(coalesce(sum(s.interest) FILTER (WHERE s.due_date <= current_date), 0), 'FM999G999G990'), ',', ' ') || ' €' AS \"Interest paid\", replace(to_char(coalesce(sum(s.interest) FILTER (WHERE s.due_date > current_date), 0), 'FM999G999G990'), ',', ' ') || ' €' AS \"Interest to come\", replace(to_char(coalesce(sum(s.insurance) FILTER (WHERE s.due_date <= current_date), 0), 'FM999G999G990'), ',', ' ') || ' €' AS \"Insurance paid\", replace(to_char(coalesce(sum(s.insurance) FILTER (WHERE s.due_date > current_date), 0), 'FM999G999G990'), ',', ' ') || ' €' AS \"Insurance to come\", replace(to_char(l.upfront_fees, 'FM999G999G990'), ',', ' ') || ' €' AS \"Upfront fees\", to_char(max(s.due_date), 'MM/YYYY') AS \"Ends\", count(*) FILTER (WHERE s.due_date > current_date) AS \"Payments left\" FROM gold.loan l JOIN gold.loan_schedule s USING (loan) WHERE l.loan IN ($loans) GROUP BY l.loan ORDER BY max(s.due_date) DESC",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "minWidth": 60,
+            "wrapHeaderText": true
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Borrowed"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Next payment"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Repaid"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Still owed"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Interest paid"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Interest to come"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Insurance paid"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Insurance to come"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Upfront fees"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Progress"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
+      },
+      "description": "Next payment includes the insurance. Upfront fees (file, guarantee) were paid once at the start."
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Still owed over time",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT due_date::timestamp AS time, label AS metric, closing AS value FROM gold.loan_schedule WHERE loan IN ($loans) ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Past and future, at the current pace. The vertical line is today."
+    },
+    {
+      "id": 9,
+      "type": "barchart",
+      "title": "What the payments are made of, by year",
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(due_date, 'YYYY') AS \"Year\", sum(principal + extra) AS \"Capital\", sum(interest) AS \"Interest\", sum(insurance + fee) AS \"Insurance and fees\" FROM gold.loan_schedule WHERE loan IN ($loans) GROUP BY 1 ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "custom": {
+            "fillOpacity": 80
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Year"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "string"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Capital"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Interest"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Insurance and fees"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "xField": "Year",
+        "stacking": "normal",
+        "showValue": "never",
+        "xTickLabelSpacing": 60
+      },
+      "description": "Early on, a larger share goes to interest: that is why extra payments save more the sooner they are made."
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Simulator: what if we paid more? (type in the boxes at the top)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "New end date",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(end_simulated, 'DD/MM/YYYY') FROM gold.loan_simulation_summary(${simulated:sqlstring}, ARRAY[${amount1:sqlstring}, ${amount2:sqlstring}, ${amount3:sqlstring}]::text[], ARRAY[${date1:sqlstring}, ${date2:sqlstring}, ${date3:sqlstring}]::text[], ${monthly:sqlstring}, ${monthly_from:sqlstring}, ${effect:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "string",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": "Last instalment with the simulated payments."
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Sooner by",
+      "gridPos": {
+        "x": 4,
+        "y": 20,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE WHEN months_gained = 0 THEN 'same end' ELSE concat_ws(' ', CASE WHEN months_gained >= 12 THEN months_gained / 12 || ' y' END, CASE WHEN months_gained % 12 > 0 THEN months_gained % 12 || ' mo' END) END FROM gold.loan_simulation_summary(${simulated:sqlstring}, ARRAY[${amount1:sqlstring}, ${amount2:sqlstring}, ${amount3:sqlstring}]::text[], ARRAY[${date1:sqlstring}, ${date2:sqlstring}, ${date3:sqlstring}]::text[], ${monthly:sqlstring}, ${monthly_from:sqlstring}, ${effect:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "string",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": "Compared with the current pace."
+    },
+    {
+      "id": 13,
+      "type": "stat",
+      "title": "Cost avoided",
+      "gridPos": {
+        "x": 8,
+        "y": 20,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT replace(to_char(interest_saved + insurance_saved, 'FM999G999G990'), ',', ' ') || ' €' FROM gold.loan_simulation_summary(${simulated:sqlstring}, ARRAY[${amount1:sqlstring}, ${amount2:sqlstring}, ${amount3:sqlstring}]::text[], ARRAY[${date1:sqlstring}, ${date2:sqlstring}, ${date3:sqlstring}]::text[], ${monthly:sqlstring}, ${monthly_from:sqlstring}, ${effect:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "string",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": "Interest and insurance no longer due, before the early-repayment fee."
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Early-repayment fee",
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT replace(to_char(fees, 'FM999G999G990'), ',', ' ') || ' €' FROM gold.loan_simulation_summary(${simulated:sqlstring}, ARRAY[${amount1:sqlstring}, ${amount2:sqlstring}, ${amount3:sqlstring}]::text[], ARRAY[${date1:sqlstring}, ${date2:sqlstring}, ${date3:sqlstring}]::text[], ${monthly:sqlstring}, ${monthly_from:sqlstring}, ${effect:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "string",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": "Estimated from the rule in the loan papers. Paid on top of the amounts typed."
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Saved in the end",
+      "gridPos": {
+        "x": 16,
+        "y": 20,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT replace(to_char(net_saved, 'FM999G999G990'), ',', ' ') || ' €' FROM gold.loan_simulation_summary(${simulated:sqlstring}, ARRAY[${amount1:sqlstring}, ${amount2:sqlstring}, ${amount3:sqlstring}]::text[], ARRAY[${date1:sqlstring}, ${date2:sqlstring}, ${date3:sqlstring}]::text[], ${monthly:sqlstring}, ${monthly_from:sqlstring}, ${effect:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "string",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": "Interest and insurance saved, minus the fee."
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Then per month",
+      "gridPos": {
+        "x": 20,
+        "y": 20,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT replace(to_char(instalment_simulated, 'FM999G999G990D00'), ',', ' ') || ' €' FROM gold.loan_simulation_summary(${simulated:sqlstring}, ARRAY[${amount1:sqlstring}, ${amount2:sqlstring}, ${amount3:sqlstring}]::text[], ARRAY[${date1:sqlstring}, ${date2:sqlstring}, ${date3:sqlstring}]::text[], ${monthly:sqlstring}, ${monthly_from:sqlstring}, ${effect:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "string",
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "description": "Instalment without insurance and without the extra monthly amount. It only changes with 'pay less each month'."
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Still owed: as planned and simulated",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 16,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT due_date::timestamp AS time, CASE scenario WHEN 'planned' THEN 'As planned' ELSE 'Simulated' END AS metric, closing AS value FROM gold.loan_simulate(${simulated:sqlstring}, ARRAY[${amount1:sqlstring}, ${amount2:sqlstring}, ${amount3:sqlstring}]::text[], ARRAY[${date1:sqlstring}, ${date2:sqlstring}, ${date3:sqlstring}]::text[], ${monthly:sqlstring}, ${monthly_from:sqlstring}, ${effect:sqlstring}) ORDER BY 1, 2",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyEUR",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMin": 0,
+            "spanNulls": true
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "As planned"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Simulated"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "The loan picked in 'Simulate'."
+    },
+    {
+      "id": 18,
+      "type": "table",
+      "title": "Good to know about this scenario",
+      "gridPos": {
+        "x": 16,
+        "y": 24,
+        "w": 8,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT note AS \"Note\" FROM gold.loan_simulation_notes(${simulated:sqlstring}, ARRAY[${amount1:sqlstring}, ${amount2:sqlstring}, ${amount3:sqlstring}]::text[], ARRAY[${date1:sqlstring}, ${date2:sqlstring}, ${date3:sqlstring}]::text[], ${monthly:sqlstring}, ${monthly_from:sqlstring}, ${effect:sqlstring})",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {},
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Note"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": false,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 19,
+      "type": "row",
+      "title": "Checked against the bank statements",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 20,
+      "type": "table",
+      "title": "Last instalments",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "finance-pg"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "finance-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(due_date, 'DD/MM/YYYY') AS \"Due\", label AS \"Loan\", replace(to_char(instalment, 'FM999G999G990D00'), ',', ' ') || ' €' AS \"Instalment\", replace(to_char(principal, 'FM999G999G990D00'), ',', ' ') || ' €' AS \"Capital\", replace(to_char(interest, 'FM999G999G990D00'), ',', ' ') || ' €' AS \"Interest\", replace(to_char(insurance, 'FM999G999G990D00'), ',', ' ') || ' €' AS \"Insurance\", replace(to_char(closing, 'FM999G999G990D00'), ',', ' ') || ' €' AS \"Still owed after\", CASE statement_status WHEN 'seen' THEN 'Seen' WHEN 'different' THEN 'Different amount' WHEN 'missing' THEN 'Not found' WHEN 'not_covered' THEN 'No statement for that date' ELSE 'Not checked' END AS \"Statement\", to_char(statement_date, 'DD/MM/YYYY') AS \"Debited on\", replace(to_char(statement_amount, 'FM999G999G990D00'), ',', ' ') || ' €' AS \"Debited\" FROM gold.loan_schedule WHERE loan IN ($loans) AND due_date <= current_date ORDER BY due_date DESC, label LIMIT 36",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {},
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Instalment"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Capital"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Interest"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Insurance"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Still owed after"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Debited"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Statement"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Seen": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "Different amount": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "Not found": {
+                        "color": "red",
+                        "index": 2
+                      },
+                      "No statement for that date": {
+                        "color": "#8e8e8e",
+                        "index": 3
+                      },
+                      "Not checked": {
+                        "color": "#8e8e8e",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "footer": {
+          "show": false
+        },
+        "cellHeight": "sm"
+      },
+      "description": "The figures above come from the loan terms; this confirms the money really left the account."
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "loans",
+        "label": "Loans shown",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "finance-pg"
+        },
+        "query": "SELECT label AS __text, loan AS __value FROM gold.loan ORDER BY months DESC, loan",
+        "definition": "SELECT label AS __text, loan AS __value FROM gold.loan ORDER BY months DESC, loan",
+        "refresh": 1,
+        "sort": 0,
+        "hide": 0,
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "simulated",
+        "label": "Simulate",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "finance-pg"
+        },
+        "query": "SELECT label AS __text, loan AS __value FROM gold.loan ORDER BY months DESC, loan",
+        "definition": "SELECT label AS __text, loan AS __value FROM gold.loan ORDER BY months DESC, loan",
+        "refresh": 1,
+        "sort": 0,
+        "hide": 0,
+        "includeAll": false,
+        "multi": false
+      },
+      {
+        "name": "amount1",
+        "label": "Extra payment 1 (€)",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0
+      },
+      {
+        "name": "date1",
+        "label": "on (dd/mm/yyyy)",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0
+      },
+      {
+        "name": "amount2",
+        "label": "Extra payment 2 (€)",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0
+      },
+      {
+        "name": "date2",
+        "label": "on (dd/mm/yyyy)",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0
+      },
+      {
+        "name": "amount3",
+        "label": "Extra payment 3 (€)",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0
+      },
+      {
+        "name": "date3",
+        "label": "on (dd/mm/yyyy)",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0
+      },
+      {
+        "name": "monthly",
+        "label": "Extra every month (€)",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0
+      },
+      {
+        "name": "monthly_from",
+        "label": "from (dd/mm/yyyy)",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "hide": 0
+      },
+      {
+        "name": "effect",
+        "label": "After an extra payment",
+        "type": "custom",
+        "query": "Finish sooner : shorter, Pay less each month : lower",
+        "options": [
+          {
+            "text": "Finish sooner",
+            "value": "shorter",
+            "selected": true
+          },
+          {
+            "text": "Pay less each month",
+            "value": "lower",
+            "selected": false
+          }
+        ],
+        "current": {
+          "text": "Finish sooner",
+          "value": "shorter"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "Today",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "finance-pg"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "red",
+        "target": {
+          "refId": "Anno",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT now() AS time, 'Today' AS text"
+        }
+      }
+    ]
+  }
+}

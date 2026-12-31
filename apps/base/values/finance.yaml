@@ -92,6 +92,14 @@ finance:
       schedule: "0 7 * * 1"
       source:
         subPath: finance/business
+    # Loans: the private loans.yaml, copied to <apps>/finance/loans (`make sync-loans` in finance-pipelines).
+    # Weekly, after the bank run whose statements it checks. Also gates the "Finance - Loans" dashboard.
+    # Needs an image that has `pp run loans` (finance-pipelines >= v0.6.0).
+    loans:
+      enable: false
+      schedule: "15 7 * * 1"
+      source:
+        subPath: finance/loans
   # Nightly logical backup (pg_dump -Fc) to the NFS apps share, in addition to the
   # generic file-level `localDb` tar. Restore: see src/finance/README.md.
   backup:

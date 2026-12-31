@@ -1,0 +1,49 @@
+{{- if and .Values.finance.enable .Values.finance.pipelines.loans.enable }}
+{{- $secret := print .Values.k8s.names.services.prefix .Values.finance.label .Values.k8s.names.services.suffix "-pipeline-env" }}
+apiVersion: batch/v1
+kind: CronJob
+
+metadata:
+  name: {{ .Values.finance.label }}-loans
+
+spec:
+  schedule: {{ .Values.finance.pipelines.loans.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+          containers:
+          - name: loans
+            image: {{ .Values.finance.image }}
+            args: ["run", "loans"]
+            envFrom:
+            - secretRef:
+                name: {{ $secret }}
+            env:
+            - name: OTEL_SERVICE_NAME
+              value: finance-loans
+            # loans.yaml (private): the terms of each loan
+            - name: LOANS_DIR
+              value: /data/loans
+            resources:
+              {{- toYaml .Values.finance.pipelines.resources | nindent 14 }}
+            volumeMounts:
+            - name: loans
+              mountPath: /data/loans
+              readOnly: true
+              subPath: {{ .Values.finance.pipelines.loans.source.subPath }}
+          volumes:
+          # Copied to the apps share with `make sync-loans` in finance-pipelines. Read-only here.
+          - name: loans
+            persistentVolumeClaim:
+              claimName: {{ tpl .Values.storage.defaultVolumes.apps . }}
+              readOnly: true
+{{- end }}

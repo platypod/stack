@@ -11,7 +11,10 @@ metadata:
 
 data:
 {{- range $path, $_ := .Files.Glob "files/dashboards/finance/*.json" }}
+{{- /* loans.json reads Postgres tables that `pp run loans` fills: shipped with that pipeline */}}
+{{- if or (ne (base $path) "loans.json") (and $.Values.finance.enable $.Values.finance.pipelines.loans.enable) }}
   {{ base $path }}: |
 {{ $.Files.Get $path | indent 4 }}
+{{- end }}
 {{- end }}
 {{- end }}
