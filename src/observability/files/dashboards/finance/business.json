@@ -13,16 +13,17 @@
     "from": "now-1y",
     "to": "now"
   },
-  "description": "Micro-entrepreneur figures published by finance-pipelines into the `finance` Mimir tenant: invoices, URSSAF declarations and what is still to be declared.",
+  "description": "Micro-entrepreneur figures published by finance-pipelines into the `finance` Mimir tenant: invoices, URSSAF declarations and an estimate of the taxes on them.",
+  "graphTooltip": 1,
   "panels": [
     {
       "id": 1,
       "type": "stat",
-      "title": "Invoiced",
+      "title": "Billed to the client",
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 4,
+        "w": 6,
         "h": 4
       },
       "datasource": {
@@ -36,7 +37,7 @@
             "uid": "metrics-finance"
           },
           "editorMode": "code",
-          "expr": "sum by (person) (sum_over_time({__name__=~\"finance_business_invoiced_eur\", person=~\"${person}\"}[$__range]))",
+          "expr": "sum by (person) (last_over_time(finance_business_split_eur{person=~\"${person}\", vat=\"${vat}\", part=~\"urssaf_paid|urssaf_due|vat_due|income_tax_paid|income_tax_due|kept\"}[15d]))",
           "legendFormat": "{{person}}",
           "refId": "A",
           "range": false,
@@ -45,12 +46,13 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "currencyEUR",
+          "unit": "currency:financial:€",
           "custom": {},
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -66,16 +68,16 @@
         "graphMode": "none",
         "textMode": "auto"
       },
-      "description": "Excluding VAT, by month of service, over the time range."
+      "description": "Everything invoiced so far. With VAT on top, it includes that VAT."
     },
     {
       "id": 2,
       "type": "stat",
-      "title": "Declared to URSSAF",
+      "title": "Taxes already paid",
       "gridPos": {
-        "x": 4,
+        "x": 6,
         "y": 0,
-        "w": 4,
+        "w": 6,
         "h": 4
       },
       "datasource": {
@@ -89,7 +91,7 @@
             "uid": "metrics-finance"
           },
           "editorMode": "code",
-          "expr": "sum by (person) (sum_over_time({__name__=~\"finance_business_turnover_declared_eur\", person=~\"${person}\"}[$__range]))",
+          "expr": "sum by (person) (last_over_time(finance_business_split_eur{person=~\"${person}\", vat=\"${vat}\", part=~\"urssaf_paid|income_tax_paid\"}[15d]))",
           "legendFormat": "{{person}}",
           "refId": "A",
           "range": false,
@@ -98,12 +100,13 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "currencyEUR",
+          "unit": "currency:financial:€",
           "custom": {},
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -119,16 +122,16 @@
         "graphMode": "none",
         "textMode": "auto"
       },
-      "description": "Turnover declared (cash basis) over the time range."
+      "description": "URSSAF declarations, versement libératoire included."
     },
     {
       "id": 3,
       "type": "stat",
-      "title": "Charges",
+      "title": "Taxes still to pay",
       "gridPos": {
-        "x": 8,
+        "x": 12,
         "y": 0,
-        "w": 4,
+        "w": 6,
         "h": 4
       },
       "datasource": {
@@ -142,7 +145,7 @@
             "uid": "metrics-finance"
           },
           "editorMode": "code",
-          "expr": "sum by (person) (sum_over_time({__name__=~\"finance_business_urssaf_total_eur\", person=~\"${person}\"}[$__range]))",
+          "expr": "sum by (person) (last_over_time(finance_business_split_eur{person=~\"${person}\", vat=\"${vat}\", part=~\"urssaf_due|vat_due|income_tax_due\"}[15d]))",
           "legendFormat": "{{person}}",
           "refId": "A",
           "range": false,
@@ -151,12 +154,13 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "currencyEUR",
+          "unit": "currency:financial:€",
           "custom": {},
           "color": {
             "mode": "fixed",
-            "fixedColor": "blue"
-          }
+            "fixedColor": "orange"
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -172,16 +176,16 @@
         "graphMode": "none",
         "textMode": "auto"
       },
-      "description": "Contributions, training contribution and versement libératoire over the time range."
+      "description": "URSSAF, VAT and income tax on the work invoiced so far. An estimate; CFE not included."
     },
     {
       "id": 4,
       "type": "stat",
-      "title": "Net after charges",
+      "title": "Yours to keep",
       "gridPos": {
-        "x": 12,
+        "x": 18,
         "y": 0,
-        "w": 4,
+        "w": 6,
         "h": 4
       },
       "datasource": {
@@ -195,7 +199,7 @@
             "uid": "metrics-finance"
           },
           "editorMode": "code",
-          "expr": "sum by (person) (sum_over_time({__name__=~\"finance_business_net_after_charges_eur\", person=~\"${person}\"}[$__range]))",
+          "expr": "sum by (person) (last_over_time(finance_business_split_eur{person=~\"${person}\", vat=\"${vat}\", part=~\"kept\"}[15d]))",
           "legendFormat": "{{person}}",
           "refId": "A",
           "range": false,
@@ -204,12 +208,13 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "currencyEUR",
+          "unit": "currency:financial:€",
           "custom": {},
           "color": {
             "mode": "fixed",
-            "fixedColor": "blue"
-          }
+            "fixedColor": "green"
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -225,277 +230,12 @@
         "graphMode": "none",
         "textMode": "auto"
       },
-      "description": "Declared turnover minus charges."
+      "description": "What is left of the billed amount after all of the above."
     },
     {
       "id": 5,
       "type": "stat",
-      "title": "Charge rate",
-      "gridPos": {
-        "x": 16,
-        "y": 0,
-        "w": 4,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "metrics-finance"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "metrics-finance"
-          },
-          "editorMode": "code",
-          "expr": "sum by (person) (sum_over_time({__name__=~\"finance_business_urssaf_total_eur\", person=~\"${person}\"}[$__range])) / sum by (person) (sum_over_time({__name__=~\"finance_business_turnover_declared_eur\", person=~\"${person}\"}[$__range]))",
-          "legendFormat": "{{person}}",
-          "refId": "A",
-          "range": false,
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "custom": {},
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "description": "Charges over declared turnover."
-    },
-    {
-      "id": 6,
-      "type": "stat",
-      "title": "Average daily rate",
-      "gridPos": {
-        "x": 20,
-        "y": 0,
-        "w": 4,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "metrics-finance"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "metrics-finance"
-          },
-          "editorMode": "code",
-          "expr": "sum by (person) (sum_over_time({__name__=~\"finance_business_invoiced_eur\", person=~\"${person}\"}[$__range])) / sum by (person) (sum_over_time({__name__=~\"finance_business_days_worked\", person=~\"${person}\"}[$__range]))",
-          "legendFormat": "{{person}}",
-          "refId": "A",
-          "range": false,
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyEUR",
-          "custom": {},
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "description": "Invoiced over days billed."
-    },
-    {
-      "id": 7,
-      "type": "stat",
-      "title": "Waiting to be declared",
-      "gridPos": {
-        "x": 0,
-        "y": 4,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "metrics-finance"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "metrics-finance"
-          },
-          "editorMode": "code",
-          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_pending_turnover_eur\", person=~\"${person}\"}[15d]))",
-          "legendFormat": "{{person}}",
-          "refId": "A",
-          "range": false,
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyEUR",
-          "custom": {},
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "description": "Invoiced but not yet in a URSSAF declaration, as of the last pipeline run."
-    },
-    {
-      "id": 8,
-      "type": "stat",
-      "title": "Invoices waiting",
-      "gridPos": {
-        "x": 6,
-        "y": 4,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "metrics-finance"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "metrics-finance"
-          },
-          "editorMode": "code",
-          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_pending_invoices\", person=~\"${person}\"}[15d]))",
-          "legendFormat": "{{person}}",
-          "refId": "A",
-          "range": false,
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "custom": {},
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "description": "Number of invoices not yet declared."
-    },
-    {
-      "id": 9,
-      "type": "stat",
-      "title": "Next URSSAF payment (expected)",
-      "gridPos": {
-        "x": 12,
-        "y": 4,
-        "w": 6,
-        "h": 4
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "metrics-finance"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "metrics-finance"
-          },
-          "editorMode": "code",
-          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_next_payment_eur\", person=~\"${person}\"}[15d]))",
-          "legendFormat": "{{person}}",
-          "refId": "A",
-          "range": false,
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyEUR",
-          "custom": {},
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "description": "Pending invoices expected in the next declaration, at the latest declared rates. An estimate."
-    },
-    {
-      "id": 10,
-      "type": "stat",
-      "title": "Cash to set aside",
+      "title": "Next URSSAF payment",
       "gridPos": {
         "x": 18,
         "y": 4,
@@ -513,7 +253,7 @@
             "uid": "metrics-finance"
           },
           "editorMode": "code",
-          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_set_aside_eur\", person=~\"${person}\"}[15d]))",
+          "expr": "sum by (person) (last_over_time({__name__=\"finance_business_next_payment_eur\", person=~\"${person}\"}[15d]))",
           "legendFormat": "{{person}}",
           "refId": "A",
           "range": false,
@@ -522,12 +262,13 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "currencyEUR",
+          "unit": "currency:financial:€",
           "custom": {},
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -543,17 +284,17 @@
         "graphMode": "none",
         "textMode": "auto"
       },
-      "description": "Charges on everything invoiced and not yet declared, at the latest declared rates."
+      "description": "Invoices expected in the next declaration, at the latest declared rates. An estimate."
     },
     {
-      "id": 11,
-      "type": "timeseries",
-      "title": "Invoiced vs declared (${view:text})",
+      "id": 6,
+      "type": "bargauge",
+      "title": "Still to pay, by tax",
       "gridPos": {
         "x": 0,
-        "y": 8,
-        "w": 24,
-        "h": 8
+        "y": 4,
+        "w": 18,
+        "h": 4
       },
       "datasource": {
         "type": "prometheus",
@@ -566,53 +307,257 @@
             "uid": "metrics-finance"
           },
           "editorMode": "code",
-          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_${view}invoiced_eur\", person=~\"${person}\"}[45d]))",
-          "legendFormat": "Invoiced · {{person}}",
+          "expr": "sum by (part) (last_over_time(finance_business_split_eur{person=~\"${person}\", vat=\"${vat}\", part=~\"urssaf_due|vat_due|income_tax_due\"}[15d]))",
+          "legendFormat": "{{part}}",
           "refId": "A",
-          "range": true,
-          "instant": false
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "metrics-finance"
-          },
-          "editorMode": "code",
-          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_${view}turnover_declared_eur\", person=~\"${person}\"}[45d]))",
-          "legendFormat": "Declared · {{person}}",
-          "refId": "B",
-          "range": true,
-          "instant": false
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "metrics-finance"
-          },
-          "editorMode": "code",
-          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_${view}net_after_charges_eur\", person=~\"${person}\"}[45d]))",
-          "legendFormat": "Net after charges · {{person}}",
-          "refId": "C",
-          "range": true,
-          "instant": false
+          "range": false,
+          "instant": true
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "currencyEUR",
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "lineInterpolation": "stepAfter"
-          },
+          "unit": "currency:financial:€",
+          "custom": {},
           "color": {
             "mode": "palette-classic"
           },
+          "decimals": 0,
           "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "urssaf_due"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "URSSAF"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vat_due"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "VAT"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "income_tax_due"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Income tax"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Where each month of work goes",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 11
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (month, part) (last_over_time(finance_business_split_eur{person=~\"${person}\", vat=\"${vat}\", part=~\"urssaf_paid|urssaf_due|vat_due|income_tax_paid|income_tax_due|kept\"}[15d]))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currency:financial:€",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "barWidthFactor": 0.6,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "urssaf_paid"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "URSSAF paid"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "urssaf_due"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "URSSAF to pay"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vat_due"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "VAT to pay"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "income_tax_paid"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Income tax paid"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "income_tax_due"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Income tax to pay"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kept"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Yours to keep"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -620,18 +565,277 @@
           "placement": "bottom"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "multi",
+          "sort": "none"
         }
       },
-      "description": "Invoiced sits on the month of service, declared on the month the client paid: the gap is the payment delay."
+      "description": "Each bar is what was billed for that month's work, cut into what each tax takes and what is left.",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "part",
+            "rowField": "month",
+            "valueField": "Value"
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "month\\part",
+                "destinationType": "time"
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "month\\part"
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "month\\part": 0,
+              "urssaf_paid": 1,
+              "urssaf_due": 2,
+              "vat_due": 3,
+              "income_tax_paid": 4,
+              "income_tax_due": 5,
+              "kept": 6
+            }
+          }
+        }
+      ]
     },
     {
-      "id": 12,
-      "type": "timeseries",
-      "title": "Charges (${view:text})",
+      "id": 8,
+      "type": "table",
+      "title": "Month by month",
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 19,
+        "w": 24,
+        "h": 15
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "sum by (month, part) (last_over_time(finance_business_split_eur{person=~\"${person}\", vat=\"${vat}\", part=~\"received|urssaf_paid|urssaf_due|vat_due|income_tax_paid|income_tax_due|kept\"}[15d]))",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currency:financial:€",
+          "custom": {
+            "align": "right",
+            "footer": {
+              "reducers": [
+                "sum"
+              ]
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "month\\part"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Month of work"
+              },
+              {
+                "id": "unit",
+                "value": "time:MMMM YYYY"
+              },
+              {
+                "id": "custom.align",
+                "value": "left"
+              },
+              {
+                "id": "custom.footer.reducers",
+                "value": []
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "received"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Client has paid"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "urssaf_paid"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "URSSAF paid"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "urssaf_due"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "URSSAF to pay"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vat_due"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "VAT to pay"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "income_tax_paid"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Income tax paid"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "income_tax_due"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Income tax to pay"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kept"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Yours to keep"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "footer": {
+          "show": true,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      },
+      "description": "“Client has paid” is not one of the slices: it shows which months have been settled.",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "part",
+            "rowField": "month",
+            "valueField": "Value"
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "month\\part",
+                "destinationType": "time"
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "month\\part"
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "indexByName": {
+              "month\\part": 0,
+              "received": 1,
+              "urssaf_paid": 2,
+              "urssaf_due": 3,
+              "vat_due": 4,
+              "income_tax_paid": 5,
+              "income_tax_due": 6,
+              "kept": 7
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "URSSAF charges, by month declared",
+      "gridPos": {
+        "x": 0,
+        "y": 34,
         "w": 12,
         "h": 8
       },
@@ -646,7 +850,7 @@
             "uid": "metrics-finance"
           },
           "editorMode": "code",
-          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_${view}urssaf_contributions_eur\", person=~\"${person}\"}[45d]))",
+          "expr": "sum by (person) (last_over_time({__name__=\"finance_business_urssaf_contributions_eur\", person=~\"${person}\"}[45d]))",
           "legendFormat": "Contributions · {{person}}",
           "refId": "A",
           "range": true,
@@ -658,7 +862,7 @@
             "uid": "metrics-finance"
           },
           "editorMode": "code",
-          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_${view}urssaf_cfp_eur\", person=~\"${person}\"}[45d]))",
+          "expr": "sum by (person) (last_over_time({__name__=\"finance_business_urssaf_cfp_eur\", person=~\"${person}\"}[45d]))",
           "legendFormat": "Training (CFP) · {{person}}",
           "refId": "B",
           "range": true,
@@ -670,7 +874,7 @@
             "uid": "metrics-finance"
           },
           "editorMode": "code",
-          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_${view}income_tax_vl_eur\", person=~\"${person}\"}[45d]))",
+          "expr": "sum by (person) (last_over_time({__name__=\"finance_business_income_tax_vl_eur\", person=~\"${person}\"}[45d]))",
           "legendFormat": "Versement libératoire · {{person}}",
           "refId": "C",
           "range": true,
@@ -708,70 +912,12 @@
       }
     },
     {
-      "id": 13,
-      "type": "timeseries",
-      "title": "Effective charge rate",
-      "gridPos": {
-        "x": 12,
-        "y": 16,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "metrics-finance"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "metrics-finance"
-          },
-          "editorMode": "code",
-          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_effective_charge_rate_percent\", person=~\"${person}\"}[45d]))",
-          "legendFormat": "Rate · {{person}}",
-          "refId": "A",
-          "range": true,
-          "instant": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "auto",
-            "spanNulls": false,
-            "lineInterpolation": "stepAfter"
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "min": 0,
-          "max": 40,
-          "decimals": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "description": "Per declaration. Rounding to whole euros moves it by a few hundredths."
-    },
-    {
-      "id": 14,
+      "id": 10,
       "type": "timeseries",
       "title": "Days billed and daily rate",
       "gridPos": {
-        "x": 0,
-        "y": 24,
+        "x": 12,
+        "y": 34,
         "w": 12,
         "h": 8
       },
@@ -786,7 +932,7 @@
             "uid": "metrics-finance"
           },
           "editorMode": "code",
-          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_days_worked\", person=~\"${person}\"}[45d]))",
+          "expr": "sum by (person) (last_over_time({__name__=\"finance_business_days_worked\", person=~\"${person}\"}[45d]))",
           "legendFormat": "Days · {{person}}",
           "refId": "A",
           "range": true,
@@ -798,7 +944,7 @@
             "uid": "metrics-finance"
           },
           "editorMode": "code",
-          "expr": "sum by (person) (last_over_time({__name__=~\"finance_business_daily_rate_eur\", person=~\"${person}\"}[45d]))",
+          "expr": "sum by (person) (last_over_time({__name__=\"finance_business_daily_rate_eur\", person=~\"${person}\"}[45d]))",
           "legendFormat": "Daily rate · {{person}}",
           "refId": "B",
           "range": true,
@@ -857,12 +1003,12 @@
       }
     },
     {
-      "id": 15,
+      "id": 11,
       "type": "timeseries",
-      "title": "Payment delay (months from invoice to declaration)",
+      "title": "URSSAF charge rate",
       "gridPos": {
-        "x": 12,
-        "y": 24,
+        "x": 0,
+        "y": 42,
         "w": 12,
         "h": 8
       },
@@ -877,7 +1023,65 @@
             "uid": "metrics-finance"
           },
           "editorMode": "code",
-          "expr": "max by (person) (last_over_time({__name__=~\"finance_business_payment_lag_months\", person=~\"${person}\"}[45d]))",
+          "expr": "sum by (person) (last_over_time({__name__=\"finance_business_effective_charge_rate_percent\", person=~\"${person}\"}[45d]))",
+          "legendFormat": "Rate · {{person}}",
+          "refId": "A",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "auto",
+            "spanNulls": false,
+            "lineInterpolation": "stepAfter"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "max": 40,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Per declaration. Rounding to whole euros moves it by a few hundredths."
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Payment delay (months from invoice to declaration)",
+      "gridPos": {
+        "x": 12,
+        "y": 42,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-finance"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-finance"
+          },
+          "editorMode": "code",
+          "expr": "max by (person) (last_over_time({__name__=\"finance_business_payment_lag_months\", person=~\"${person}\"}[45d]))",
           "legendFormat": "Months · {{person}}",
           "refId": "A",
           "range": true,
@@ -911,34 +1115,44 @@
         }
       },
       "description": "By month of service, known once the invoice has been declared."
+    },
+    {
+      "id": 13,
+      "type": "text",
+      "title": "How to read this, and what is owed to whom",
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 24,
+        "h": 52
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "## Reading the top of the page\n\nEach month of work is billed once, then shared out:\n\n**billed = URSSAF + VAT + income tax + yours to keep**\n\n- *Paid* means a URSSAF declaration shows it. **No VAT or income-tax payment is read yet**, apart from the *versement libératoire*, so those show as \"to pay\" even if some was paid. Check your account on impots.gouv.fr.\n- A month is dated by when the **work** was done. URSSAF and the tax office count money in the month or year it was **received**.\n- The **VAT** switch at the top covers the open question of who bears it. \"Comes out of what was billed\" is the worst case.\n- **These are estimates, not a tax assessment.** Late interest and penalties are not included. Have an accountant or your tax office confirm them.\n\n## What is owed, to whom, and how to work it out\n\n### 1. URSSAF: social contributions\nDeclared every month or quarter on [autoentrepreneur.urssaf.fr](https://www.autoentrepreneur.urssaf.fr), on the money **received** in that period.\n\n*How to work it out:* money received × the rate printed on your latest declaration (contributions + training contribution). At 25.6 % + 0.2 %, €10,000 received costs €2,580.\n\nNothing received still needs a declaration (of zero).\n\n### 2. VAT (*TVA*)\nA micro-business does not charge VAT while it stays under the *franchise en base*. For services in 2026: **€37,500** for the previous year, **€41,250** for the current one.\n\n- Pass **€41,250** during a year: VAT applies to work done **from that day**, not from the next year.\n- Pass only €37,500: VAT applies from **1 January of the next year**.\n- In the year the business starts, the limits are reduced in proportion to the days of activity.\n- The two-year tolerance of the micro regime ([turnover ceilings](https://entreprendre.service-public.gouv.fr/vosdroits/F32353)) does **not** apply to VAT.\n\n*How to work it out:* 20 % of the price before tax if the client pays it on top. If it has to come out of what was billed, one sixth of that amount. Earlier invoices to a company are corrected with a *facture rectificative*.\n\nOfficial pages: [VAT exemption, plain summary](https://entreprendre.service-public.gouv.fr/vosdroits/F21746) · [thresholds](https://bofip.impots.gouv.fr/bofip/849-PGP.html/identifiant=BOI-TVA-DECLA-40-10-10-20260701) · [what happens once passed](https://bofip.impots.gouv.fr/bofip/1079-PGP.html/identifiant=BOI-TVA-DECLA-40-10-20-20260701)\n\nThis page assumes VAT starts in the month the year's declared turnover passed €41,250.\n\n### 3. Income tax (*impôt sur le revenu*)\nSettled on the yearly household return (form 2042-C-PRO).\n\n*How to work it out:*\n1. Take the money received in the calendar year, without VAT.\n2. Keep **66 %** of it (the *micro-BNC* 34 % allowance).\n3. Add the household's other taxable income and divide by the number of tax parts.\n4. Apply the brackets, then multiply by the number of parts.\n\n| Part of the income, per tax part | Rate |\n|---|---|\n| up to €11,600 | 0 % |\n| €11,601 to €29,579 | 11 % |\n| €29,580 to €84,577 | 30 % |\n| €84,578 to €181,917 | 41 % |\n| above | 45 % |\n\nExample: €60,000 received, one part, no other income: 66 % is €39,600. Tax is 11 % of €17,979 plus 30 % of €10,021, about **€4,984**.\n\nThese are the brackets for 2025 income, the latest published. This page applies the year's average rate to each invoice, and leaves out the *décote* and the family-quotient cap. **Other household income raises the tax**: unless it has been entered, the figure here is a minimum.\n\n*Acomptes:* instalments the tax office debits monthly or quarterly, based on last year's return. A new business can [ask for them](https://www.service-public.gouv.fr/particuliers/vosdroits/F34009) to avoid one large bill.\n\nOfficial pages: [brackets](https://www.service-public.gouv.fr/particuliers/vosdroits/F1419) · [micro-BNC](https://entreprendre.service-public.gouv.fr/vosdroits/F23267)\n\n### 4. *Versement libératoire*\nAn option to pay income tax with URSSAF (2.2 % for this activity). It is only open below a [household income limit](https://entreprendre.service-public.gouv.fr/vosdroits/F23267). If you were not eligible, it [does not settle the tax](https://bofip.impots.gouv.fr/bofip/4789-PGP.html/identifiant=BOI-BIC-DECLA-10-40-20-20180601): what was paid counts against the income tax due, and any excess is refunded. It is sorted out with the tax office. This page counts it as income tax already paid.\n\n### 5. CFE (*cotisation foncière des entreprises*): not counted here\nA yearly local tax. Nothing is due for the year the business starts, and the taxable base is halved the year after. The notice is only in your professional account on impots.gouv.fr. See [CFE for micro-entrepreneurs](https://entreprendre.service-public.gouv.fr/vosdroits/F23999).\n"
+      }
     }
   ],
   "templating": {
     "list": [
       {
-        "name": "view",
-        "label": "View",
+        "name": "vat",
+        "label": "VAT",
         "type": "custom",
-        "query": "Monthly : (),Year to date : (ytd_),Rolling 12 months : (r12_)",
+        "query": "Comes out of what was billed : included,The client pays it on top : on_top",
         "current": {
-          "text": "Monthly",
-          "value": "()",
+          "text": "Comes out of what was billed",
+          "value": "included",
           "selected": true
         },
         "options": [
           {
-            "text": "Monthly",
-            "value": "()",
+            "text": "Comes out of what was billed",
+            "value": "included",
             "selected": true
           },
           {
-            "text": "Year to date",
-            "value": "(ytd_)",
-            "selected": false
-          },
-          {
-            "text": "Rolling 12 months",
-            "value": "(r12_)",
+            "text": "The client pays it on top",
+            "value": "on_top",
             "selected": false
           }
         ],
